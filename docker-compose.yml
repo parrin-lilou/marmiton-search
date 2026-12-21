@@ -1,0 +1,52 @@
+# Étape 1 : les 3 services de stockage du projet.
+# Lancer :   docker compose up -d
+# Arrêter :  docker compose down        (les données sont gardées dans les volumes)
+# Tout effacer : docker compose down -v (supprime aussi les données)
+
+services:
+  # Base de données principale : garde TOUTES les recettes (version brute + nettoyée)
+  mongo:
+    image: mongo:7
+    ports:
+      - "27017:27017"            # port de ton ordinateur : port du conteneur
+    volumes:
+      - mongo_data:/data/db      # les données survivent à l'arrêt du conteneur
+    healthcheck:                 # Docker vérifie régulièrement que Mongo répond
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      retries: 20
+
+  # Mémoire rapide : URLs déjà scrapées + cache des recherches
+  redis:
+    image: redis:7-alpine
+    # appendonly = Redis écrit sur disque, pour ne pas tout perdre au redémarrage
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 20
+
+  # Moteur de recherche : rend les recettes cherchables
+  elasticsearch:
+    image: elasticsearch:8.15.1
+    environment:
+      - discovery.type=single-node        # un seul serveur, pas de cluster
+      - xpack.security.enabled=false      # pas de mot de passe (projet local uniquement)
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m    # limite la mémoire à 512 Mo
+    ports:
+      - "9200:9200"
+    volumes:
+      - es_data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:9200/_cluster/health || exit 1"]
+      interval: 10s
+      retries: 30
+
+volumes:
+  mongo_data:
+  redis_data:
+  es_data:
