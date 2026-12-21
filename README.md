@@ -1,1 +1,46 @@
-# marmiton-search
+# Marmiton Search
+
+Moteur de recherche de recettes de cuisine, alimenté en continu par des données scrapées sur
+[Marmiton](https://www.marmiton.org). Projet Data Engineering E4 DSIA 2026-2027 (binôme).
+
+## Le parcours d'une recette
+
+```
+Marmiton ──> Scrapy ──> MongoDB ──> Elasticsearch ──> API FastAPI ──> Interface web
+               │       (brut +      (index de          │
+               │       nettoyé)     recherche)         │
+               └──── Redis (URLs déjà vues)    Redis (cache des recherches)
+```
+
+| Brique | Rôle |
+| --- | --- |
+| Scrapy | Télécharge les pages de recettes sur Marmiton |
+| MongoDB | Stocke la donnée de référence : version brute et version nettoyée |
+| Elasticsearch | Rend les recettes cherchables (texte libre, filtres, fautes de frappe…) |
+| Redis | Retient les URLs déjà scrapées + met en cache les recherches |
+| API FastAPI | Reçoit les recherches de l'interface et interroge Elasticsearch |
+| Interface | Barre de recherche, résultats, filtres avec compteurs |
+| Docker Compose | Lance tout avec `docker compose up` |
+
+## Lancer le projet
+
+Prérequis : [Docker Desktop](https://www.docker.com/products/docker-desktop/) installé et démarré.
+
+```bash
+git clone https://github.com/parrin-lilou/marmiton-search.git
+cd marmiton-search
+docker compose up -d      # démarre les services en arrière-plan
+docker compose ps         # vérifie qu'ils sont "healthy"
+```
+
+## Avancement
+
+| Étape | Contenu | Explications |
+| --- | --- | --- |
+| 1 | Mongo, Redis, Elasticsearch avec Docker | [docs/01-docker.md](docs/01-docker.md) |
+| 2 | Scraper Marmiton | à venir |
+| 3 | Nettoyage et stockage Mongo | à venir |
+| 4 | Indexation Elasticsearch | à venir |
+| 5 | API et cache Redis | à venir |
+| 6 | Interface web | à venir |
+| 7 | Fonctionnalités avancées Elasticsearch | à venir |
