@@ -123,7 +123,12 @@ class RecettesSpider(scrapy.Spider):
 
 # ---------------------------------------------------------------- petites fonctions
 def extraire_recette_json_ld(blocs):
-    """Parcourt les blocs JSON-LD de la page et renvoie l'objet de type "Recipe"."""
+    """Renvoie l'objet de type "Recipe" contenu dans le JSON-LD de la page (ou None).
+
+    `blocs` est la liste des textes JSON-LD trouvés dans la page. Sur Marmiton il n'y en a
+    qu'un (qui contient plusieurs objets dans "@graph"), mais on boucle par sécurité au cas
+    où le site en mettrait plusieurs un jour.
+    """
     for bloc in blocs:
         try:
             data = json.loads(bloc)
