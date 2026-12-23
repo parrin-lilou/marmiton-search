@@ -1,0 +1,12 @@
+User-agent: *
+Disallow: /espace-perso/*
+Disallow: /recettes/recette-avis_*
+Disallow: /recettes/recette-impression_*
+Disallow: /recettes/recherche.aspx?type=*
+Disallow: /recettes/recherche.aspx?aqi=*
+Disallow: /recettes/recherche.aspx?aqt=*page*
+Disallow: /recettes/recherche.aspx?aqt=*start*
+Disallow: /recettes/recherche.aspx?page=
+Disallow: /recipe*
+
+Sitemap: https://www.marmiton.org/wsitemap_recipes_index.xml

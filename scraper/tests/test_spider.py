@@ -5,13 +5,16 @@ Lancer depuis le dossier scraper/ :  python -m pytest -q
 from pathlib import Path
 
 import pytest
+import asyncio
+
+from protego import Protego
 from scrapy.http import HtmlResponse, Request
 from scrapy.utils.test import get_crawler
 
 from marmiton.spiders.recettes import RecettesSpider, extraire_id
 
 PAGES = Path(__file__).parent / "pages"
-URL_LISTE = "https://www.marmiton.org/recettes/recherche.aspx?aqt=courgette&page=2"
+URL_LISTE = "https://www.marmiton.org/recettes/recherche.aspx?aqt=courgette"
 URL_RECETTE = "https://www.marmiton.org/recettes/recette_courgette-farcie_11173.aspx"
 
 
@@ -25,22 +28,31 @@ def fausse_reponse(url, html, status=200):
 def spider():
     crawler = get_crawler(RecettesSpider)
     crawler.stats.open_spider()
-    return RecettesSpider.from_crawler(crawler, max_pages=3)
+    return RecettesSpider.from_crawler(crawler, mots_cles="courgette,pomme de terre")
 
 
-def test_page_resultats_donne_15_recettes_et_la_page_suivante(spider):
+def test_page_resultats_donne_15_recettes(spider):
     html = (PAGES / "liste.html").read_text(encoding="utf-8")
-    requetes = list(spider.parse_resultats(fausse_reponse(URL_LISTE, html), mot="courgette", page=2))
-    recettes = [r.url for r in requetes if "/recette_" in r.url]
-    assert len(recettes) == 15                      # pas les 5 liens du pied de page
-    assert not any("tiramisu" in u for u in recettes)
-    assert requetes[-1].url.endswith("aqt=courgette&page=3")  # page suivante
+    requetes = list(spider.parse_resultats(fausse_reponse(URL_LISTE, html)))
+    assert len(requetes) == 15                      # pas les 5 liens du pied de page
+    assert all("/recette_" in r.url for r in requetes)
+    assert not any("tiramisu" in r.url for r in requetes)
 
 
-def test_pagination_s_arrete_a_max_pages(spider):
-    html = (PAGES / "liste.html").read_text(encoding="utf-8")
-    requetes = list(spider.parse_resultats(fausse_reponse(URL_LISTE, html), mot="courgette", page=3))
-    assert not any("page=4" in r.url for r in requetes)
+async def _liste(generateur_async):
+    return [x async for x in generateur_async]
+
+
+def test_point_de_depart_respecte_robots_txt(spider):
+    """Les URLs de départ doivent être autorisées par le robots.txt de Marmiton (copie dans pages/)."""
+    robots = Protego.parse((PAGES / "robots.txt").read_text(encoding="utf-8"))
+    requetes = asyncio.run(_liste(spider.start()))
+    assert len(requetes) == 2
+    for r in requetes:
+        assert "page" not in r.url                 # la pagination est interdite
+        assert robots.can_fetch(r.url, "*"), r.url
+    # et on vérifie que le test sait bien voir une URL interdite :
+    assert not robots.can_fetch(URL_LISTE + "&page=2", "*")
 
 
 def test_fiche_recette(spider):
@@ -63,7 +75,7 @@ def test_changement_du_site_detecte(spider):
     assert spider.crawler.stats.get_value("alertes/json_ld_absent") == 1
 
     liste = (PAGES / "liste.html").read_text(encoding="utf-8").replace("search-list__item", "nouvelle-classe")
-    list(spider.parse_resultats(fausse_reponse(URL_LISTE, liste), mot="courgette", page=1))
+    list(spider.parse_resultats(fausse_reponse(URL_LISTE, liste)))
     assert spider.crawler.stats.get_value("alertes/page_resultats_vide") == 1
 
 

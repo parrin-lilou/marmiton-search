@@ -10,7 +10,7 @@ ROBOTSTXT_OBEY = True
 CONCURRENT_REQUESTS_PER_DOMAIN = 2
 # Attendre ~1 seconde entre deux pages (Scrapy fait varier entre 0,5 et 1,5 s)
 DOWNLOAD_DELAY = 1
-RANDOMIZE_DOWNLOAD_DELAY = True
+DOWNLOAD_DELAY_JITTER = 0.5  # ± 50 % de variation au hasard, pour ne pas avoir un rythme de robot
 
 # AutoThrottle : si le site répond lentement, Scrapy ralentit tout seul
 AUTOTHROTTLE_ENABLED = True

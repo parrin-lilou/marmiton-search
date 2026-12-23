@@ -16,5 +16,5 @@ class RandomUserAgentMiddleware:
     nous bloquer ; varier l'identité rend le scraper plus discret (conseil du cours).
     """
 
-    def process_request(self, request, spider):
+    def process_request(self, request):
         request.headers["User-Agent"] = random.choice(USER_AGENTS)

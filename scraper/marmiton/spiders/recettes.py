@@ -1,28 +1,53 @@
 """Spider Marmiton : récupère des recettes à partir de recherches par mot-clé.
 
 Parcours, comme un humain sur le site :
-  1. page de résultats "courgette", page 1  -> 15 liens de recettes
+  1. page de résultats "courgette"  -> 15 liens de recettes
   2. chaque lien -> fiche recette -> on extrait les infos
-  3. page de résultats suivante (page 2, 3...) jusqu'à MAX_PAGES
-  4. on recommence avec le mot-clé suivant
+  3. on recommence avec le mot-clé suivant
+
+Pourquoi seulement la PREMIÈRE page de résultats ?
+  Le robots.txt de Marmiton interdit la pagination des recherches :
+      Disallow: /recettes/recherche.aspx?aqt=*page*
+  On respecte cette règle (ROBOTSTXT_OBEY = True). Pour avoir beaucoup de recettes,
+  on utilise donc beaucoup de mots-clés (~100 x 15 = ~1 500 recettes).
 
 Lancer (depuis le dossier scraper/) :
   scrapy crawl recettes -O recettes.json                       # tous les mots-clés
-  scrapy crawl recettes -a mots_cles=courgette -a max_pages=2 -O test.json
+  scrapy crawl recettes -a mots_cles=courgette,tarte -O test.json
 """
 import json
 import re
 
 import scrapy
 
-# Mots-clés variés pour couvrir toute la cuisine (ingrédients, types de plats, régimes)
+# ~100 mots-clés variés pour couvrir toute la cuisine. Chaque mot-clé donne 15 recettes.
 MOTS_CLES = [
-    "poulet", "boeuf", "saumon", "courgette", "pomme de terre", "chocolat", "pomme",
-    "pates", "riz", "soupe", "salade", "gratin", "tarte", "gateau", "vegetarien",
+    # viandes et poissons
+    "poulet", "boeuf", "porc", "veau", "agneau", "canard", "dinde", "lapin", "jambon",
+    "lardons", "saucisse", "chorizo", "saumon", "thon", "cabillaud", "crevettes",
+    "moules", "sardine", "colin", "truite",
+    # légumes
+    "courgette", "aubergine", "tomate", "carotte", "poireau", "epinards", "brocoli",
+    "chou-fleur", "potiron", "butternut", "champignon", "poivron", "haricots verts",
+    "petits pois", "pomme de terre", "patate douce", "oignon", "avocat", "concombre",
+    "endive", "asperge", "artichaut", "betterave", "radis",
+    # féculents et légumineuses
+    "pates", "riz", "lentilles", "pois chiches", "quinoa", "semoule", "boulgour",
+    # œufs et fromages
+    "oeuf", "fromage", "chevre", "comte", "mozzarella", "feta", "ricotta",
+    # fruits
+    "pomme", "poire", "banane", "fraise", "framboise", "citron", "orange", "abricot",
+    "peche", "cerise", "myrtille", "ananas", "mangue", "noix de coco", "rhubarbe",
+    # types de plats
+    "soupe", "veloute", "salade", "gratin", "quiche", "tarte", "pizza", "burger",
+    "curry", "risotto", "lasagnes", "omelette", "crepes", "gaufres", "cake",
+    "gateau", "muffins", "cookies", "brownie", "mousse", "flan", "clafoutis",
+    "crumble", "tiramisu", "smoothie", "sauce", "pain", "chocolat", "caramel",
+    # régimes et occasions
+    "vegetarien", "vegan", "sans gluten", "apero", "barbecue", "noel",
 ]
-MAX_PAGES = 7  # 7 pages x 15 recettes = ~100 recettes par mot-clé
 
-URL_RECHERCHE = "https://www.marmiton.org/recettes/recherche.aspx?aqt={mot}&page={page}"
+URL_RECHERCHE = "https://www.marmiton.org/recettes/recherche.aspx?aqt={mot}"
 
 # Sélecteurs CSS regroupés ici : si Marmiton change son HTML, c'est le seul endroit à modifier.
 SELECTEURS = {
@@ -42,21 +67,19 @@ class RecettesSpider(scrapy.Spider):
     # Par défaut Scrapy ignore les pages 404 ; on veut les voir pour les compter.
     handle_httpstatus_list = [404]
 
-    def __init__(self, mots_cles=None, max_pages=MAX_PAGES, *args, **kwargs):
+    def __init__(self, mots_cles=None, *args, **kwargs):
         super().__init__(*args, **kwargs)
         # -a mots_cles="poulet,tarte" permet de choisir les mots-clés en ligne de commande
         self.mots_cles = mots_cles.split(",") if mots_cles else MOTS_CLES
-        self.max_pages = int(max_pages)
 
     # ------------------------------------------------------------ 1. point de départ
     async def start(self):
         for mot in self.mots_cles:
-            url = URL_RECHERCHE.format(mot=mot.strip(), page=1)
-            yield scrapy.Request(url, callback=self.parse_resultats,
-                                 cb_kwargs={"mot": mot.strip(), "page": 1})
+            url = URL_RECHERCHE.format(mot=mot.strip())
+            yield scrapy.Request(url, callback=self.parse_resultats)
 
     # ------------------------------------------------------ 2. une page de résultats
-    def parse_resultats(self, response, mot, page):
+    def parse_resultats(self, response):
         if response.status == 404:
             self.crawler.stats.inc_value("erreurs/404")
             self.logger.warning("Page de résultats introuvable (404) : %s", response.url)
@@ -64,22 +87,15 @@ class RecettesSpider(scrapy.Spider):
 
         liens = response.css(SELECTEURS["liens_recettes"]).getall()
         if not liens:
-            # Plus de résultats (fin de la pagination) OU Marmiton a changé son HTML.
-            # Sur la page 1, c'est forcément anormal : on le signale fort.
-            if page == 1:
-                self.crawler.stats.inc_value("alertes/page_resultats_vide")
-                self.logger.error("Aucune recette trouvée sur %s : le sélecteur %r ne marche plus ?",
-                                  response.url, SELECTEURS["liens_recettes"])
+            # Aucune recette : soit le mot-clé ne donne rien, soit Marmiton a changé son HTML.
+            # On le signale pour le voir dans le rapport final.
+            self.crawler.stats.inc_value("alertes/page_resultats_vide")
+            self.logger.error("Aucune recette trouvée sur %s : le sélecteur %r ne marche plus ?",
+                              response.url, SELECTEURS["liens_recettes"])
             return
 
         for lien in dict.fromkeys(liens):  # dict.fromkeys = enlève les doublons en gardant l'ordre
             yield response.follow(lien, callback=self.parse_recette)
-
-        # Pagination : on construit nous-mêmes l'adresse de la page suivante
-        if page < self.max_pages:
-            url = URL_RECHERCHE.format(mot=mot, page=page + 1)
-            yield scrapy.Request(url, callback=self.parse_resultats,
-                                 cb_kwargs={"mot": mot, "page": page + 1})
 
     # --------------------------------------------------------- 3. une fiche recette
     def parse_recette(self, response):
