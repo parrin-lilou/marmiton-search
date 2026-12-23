@@ -38,7 +38,7 @@ docker compose ps         # vérifie qu'ils sont "healthy"
 | Étape | Contenu | Explications |
 | --- | --- | --- |
 | 1 | Mongo, Redis, Elasticsearch avec Docker | [docs/01-docker.md](docs/01-docker.md) |
-| 2 | Scraper Marmiton | à venir |
+| 2 | Scraper Marmiton | [docs/02-scraper.md](docs/02-scraper.md) |
 | 3 | Nettoyage et stockage Mongo | à venir |
 | 4 | Indexation Elasticsearch | à venir |
 | 5 | API et cache Redis | à venir |
