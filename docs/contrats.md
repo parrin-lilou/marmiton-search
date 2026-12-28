@@ -29,11 +29,19 @@ Si on change un champ, on met ce fichier à jour **et on prévient l'autre**.
 | `date_publication` | texte ISO ou null | `"2006-10-23T11:43:00+02:00"` | ⚠️ **peu fiable** : beaucoup de recettes ont la date de migration du site (2006-10-23) |
 | `date_scraping` | texte ISO | `"2026-12-28T12:00:00+00:00"` | quand on a récupéré la recette (UTC) |
 
-## Idées pour Elasticsearch (étape 4, Camille)
-- **Recherche plein texte** (analyseur français) : `titre`, `ingredients`, `etapes`, `tags`, `type_plat`.
-- **Filtres** (type `keyword`) : `categorie`, `type_plat`, `difficulte`, `cout`.
-- **Filtres par intervalle / tri** : `temps_total`, `portions`, `note`, `nb_avis`.
-- Utiliser `id` comme identifiant du document ES : réindexer une recette la **remplace** au lieu de la dupliquer.
+## L'index Elasticsearch `recettes` (étape 4)
+Mêmes champs, mêmes noms que ci-dessus. Le détail est dans `indexation/indexeur/mapping.py`.
+- **Recherche plein texte** (analyseur français) : `titre`, `ingredients`, `etapes`, `tags`, `type_plat.texte`.
+- **Filtres exacts** (type `keyword`) : `categorie`, `type_plat`, `difficulte`, `cout`, `auteur`.
+- **Filtres par intervalle / tri** : `temps_preparation`, `temps_cuisson`, `temps_total`, `portions`,
+  `note`, `nb_avis`, et les deux dates.
+- **Affichage seulement** (pas cherchables) : `url`, `image`.
+- `id` est l'identifiant du document : réindexer une recette la **remplace** au lieu de la dupliquer.
+
+⚠️ `type_plat` a deux noms : `type_plat` pour **filtrer**, `type_plat.texte` pour **chercher** des mots.
+
+⚠️ L'indexeur repère les nouvelles recettes grâce à `date_scraping` : garder ce champ toujours rempli,
+en UTC et au même format. Si on ajoute un champ au contrat, l'ajouter aussi dans `mapping.py`.
 
 ## L'API (étape 5) : ce que l'interface demande et reçoit
 
