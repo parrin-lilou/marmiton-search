@@ -4,14 +4,16 @@ Lancer depuis le dossier scraper/ :  python -m pytest -q
 """
 from pathlib import Path
 
+import fakeredis
 import pytest
+import redis
 import asyncio
 
 from protego import Protego
 from scrapy.http import HtmlResponse, Request
 from scrapy.utils.test import get_crawler
 
-from marmiton.spiders.recettes import RecettesSpider, extraire_id
+from marmiton.spiders.recettes import CLE_VUES, RecettesSpider, extraire_id
 
 PAGES = Path(__file__).parent / "pages"
 URL_LISTE = "https://www.marmiton.org/recettes/recherche.aspx?aqt=courgette"
@@ -28,7 +30,10 @@ def fausse_reponse(url, html, status=200):
 def spider():
     crawler = get_crawler(RecettesSpider)
     crawler.stats.open_spider()
-    return RecettesSpider.from_crawler(crawler, mots_cles="courgette,pomme de terre")
+    spider = RecettesSpider.from_crawler(crawler, mots_cles="courgette,pomme de terre")
+    # Un faux Redis en mémoire : les tests n'ont pas besoin de Docker
+    spider.redis = fakeredis.FakeRedis(decode_responses=True)
+    return spider
 
 
 def test_page_resultats_donne_15_recettes(spider):
@@ -87,3 +92,46 @@ def test_404_compte(spider):
 def test_extraire_id():
     assert extraire_id(URL_RECETTE) == "11173"
     assert extraire_id("https://www.marmiton.org/autre-page") is None
+
+
+# ------------------------------------------------------ étape 2b : mémoire Redis
+def test_recette_deja_vue_n_est_pas_retelechargee(spider):
+    html = (PAGES / "liste.html").read_text(encoding="utf-8")
+    toutes = [extraire_id(r.url) for r in spider.parse_resultats(fausse_reponse(URL_LISTE, html))]
+    # On fait comme si un lancement précédent avait déjà récupéré les 2 premières
+    spider.redis.sadd(CLE_VUES, toutes[0], toutes[1])
+
+    requetes = list(spider.parse_resultats(fausse_reponse(URL_LISTE, html)))
+    assert len(requetes) == 13
+    assert spider.crawler.stats.get_value("recettes/deja_vues") == 2
+
+
+def test_recette_notee_dans_redis_apres_extraction(spider):
+    html = (PAGES / "recette.html").read_text(encoding="utf-8")
+    next(spider.parse_recette(fausse_reponse(URL_RECETTE, html)))
+    assert spider.redis.sismember(CLE_VUES, "11173")
+
+
+def test_recette_en_erreur_pas_notee(spider):
+    """Une 404 ne doit PAS être marquée vue : elle sera retentée au prochain lancement."""
+    list(spider.parse_recette(fausse_reponse(URL_RECETTE, "", status=404)))
+    assert spider.redis.scard(CLE_VUES) == 0
+
+
+def test_redis_eteint_on_continue_sans_memoire(spider):
+    spider.redis = redis.Redis(port=1, socket_connect_timeout=0.2)  # personne n'écoute ici
+    requetes = asyncio.run(_liste(spider.start()))
+    assert len(requetes) == 2                      # le crawl continue quand même
+    assert spider.redis is None
+    assert spider.crawler.stats.get_value("alertes/redis_indisponible") == 1
+
+
+def test_alerte_si_difficulte_souvent_vide(spider):
+    """Si Marmiton renomme la classe CSS de la difficulté, on doit le voir à la fin du crawl."""
+    html = (PAGES / "recette.html").read_text(encoding="utf-8").replace(
+        "recipe-primary-properties__item--difficulty", "nouvelle-classe")
+    recette = next(spider.parse_recette(fausse_reponse(URL_RECETTE, html)))
+    assert recette["difficulte"] is None
+    spider.closed("finished")
+    assert spider.crawler.stats.get_value("alertes/champ_souvent_vide/difficulte") == 1
+    assert spider.crawler.stats.get_value("alertes/champ_souvent_vide/cout") is None

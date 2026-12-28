@@ -11,13 +11,18 @@ Pourquoi seulement la PREMIÈRE page de résultats ?
   On respecte cette règle (ROBOTSTXT_OBEY = True). Pour avoir beaucoup de recettes,
   on utilise donc beaucoup de mots-clés (~100 x 15 = ~1 500 recettes).
 
-Lancer (depuis le dossier scraper/) :
+Mémoire entre deux lancements (Redis) :
+  Les id des recettes déjà récupérées sont notés dans un SET Redis "recettes:vues".
+  Au lancement suivant, on saute ces recettes : on ne télécharge que les NOUVELLES.
+
+Lancer (depuis le dossier scraper/, avec Redis démarré : docker compose up -d redis) :
   scrapy crawl recettes -O recettes.json                       # tous les mots-clés
   scrapy crawl recettes -a mots_cles=courgette,tarte -O test.json
 """
 import json
 import re
 
+import redis
 import scrapy
 
 # ~100 mots-clés variés pour couvrir toute la cuisine. Chaque mot-clé donne 15 recettes.
@@ -49,6 +54,11 @@ MOTS_CLES = [
 
 URL_RECHERCHE = "https://www.marmiton.org/recettes/recherche.aspx?aqt={mot}"
 
+# Nom du SET Redis qui contient les id des recettes déjà récupérées
+CLE_VUES = "recettes:vues"
+# Champs lus en CSS (fragiles) : on surveille s'ils sont souvent vides
+CHAMPS_SURVEILLES = ["difficulte", "cout"]
+
 # Sélecteurs CSS regroupés ici : si Marmiton change son HTML, c'est le seul endroit à modifier.
 SELECTEURS = {
     # liens vers les recettes, UNIQUEMENT dans la zone des résultats (pas le pied de page)
@@ -72,8 +82,39 @@ class RecettesSpider(scrapy.Spider):
         # -a mots_cles="poulet,tarte" permet de choisir les mots-clés en ligne de commande
         self.mots_cles = mots_cles.split(",") if mots_cles else MOTS_CLES
 
+    @classmethod
+    def from_crawler(cls, crawler, *args, **kwargs):
+        spider = super().from_crawler(crawler, *args, **kwargs)
+        # Connexion à Redis (l'adresse est dans settings.py). La connexion réelle
+        # ne se fait qu'à la première commande.
+        spider.redis = redis.Redis.from_url(
+            crawler.settings.get("REDIS_URL", "redis://localhost:6379/0"), decode_responses=True)
+        return spider
+
+    # ------------------------------------------------- mémoire Redis : déjà vue ?
+    def deja_vue(self, id_recette):
+        """Demande à Redis si cette recette a déjà été récupérée (SISMEMBER)."""
+        if self.redis is None:
+            return False
+        return bool(self.redis.sismember(CLE_VUES, id_recette))
+
+    def marquer_vue(self, id_recette):
+        """Note la recette dans Redis (SADD) pour ne plus la télécharger."""
+        if self.redis is not None:
+            self.redis.sadd(CLE_VUES, id_recette)
+
     # ------------------------------------------------------------ 1. point de départ
     async def start(self):
+        # On vérifie que Redis répond. S'il est éteint, on continue quand même,
+        # mais SANS mémoire : toutes les recettes seront re-téléchargées.
+        try:
+            self.redis.ping()
+            self.logger.info("Redis OK : %d recettes déjà vues", self.redis.scard(CLE_VUES))
+        except redis.RedisError as erreur:
+            self.crawler.stats.inc_value("alertes/redis_indisponible")
+            self.logger.error("Redis indisponible (%s) : on scrape sans mémoire", erreur)
+            self.redis = None
+
         for mot in self.mots_cles:
             url = URL_RECHERCHE.format(mot=mot.strip())
             yield scrapy.Request(url, callback=self.parse_resultats)
@@ -95,6 +136,10 @@ class RecettesSpider(scrapy.Spider):
             return
 
         for lien in dict.fromkeys(liens):  # dict.fromkeys = enlève les doublons en gardant l'ordre
+            if self.deja_vue(extraire_id(lien)):
+                # Déjà récupérée lors d'un lancement précédent : on ne la retélécharge pas
+                self.crawler.stats.inc_value("recettes/deja_vues")
+                continue
             yield response.follow(lien, callback=self.parse_recette)
 
     # --------------------------------------------------------- 3. une fiche recette
@@ -114,7 +159,7 @@ class RecettesSpider(scrapy.Spider):
 
         self.crawler.stats.inc_value("recettes/extraites")
         # Données BRUTES : telles que Marmiton les donne. Le nettoyage, c'est l'étape 3.
-        yield {
+        item = {
             "id": extraire_id(response.url),
             "url": response.url,
             "titre": recette.get("name"),
@@ -135,6 +180,29 @@ class RecettesSpider(scrapy.Spider):
             "difficulte": texte(response.css(SELECTEURS["difficulte"]).getall()),
             "cout": texte(response.css(SELECTEURS["cout"]).getall()),
         }
+
+        # On compte les champs CSS vides (vérifiés à la fin dans closed())
+        for champ in CHAMPS_SURVEILLES:
+            if item[champ] is None:
+                self.crawler.stats.inc_value(f"champs_manquants/{champ}")
+
+        # On note la recette comme vue SEULEMENT maintenant que l'extraction a réussi :
+        # une recette en erreur (404, pas de JSON-LD) sera retentée la prochaine fois.
+        self.marquer_vue(item["id"])
+        yield item
+
+    # ------------------------------------------------------- 4. à la fin du crawl
+    def closed(self, reason):
+        """Appelée par Scrapy à la fin : alerte si un champ CSS est souvent vide."""
+        stats = self.crawler.stats
+        extraites = stats.get_value("recettes/extraites", 0)
+        seuil = self.crawler.settings.getfloat("SEUIL_ALERTE_CHAMP_MANQUANT", 0.5)
+        for champ in CHAMPS_SURVEILLES:
+            manquants = stats.get_value(f"champs_manquants/{champ}", 0)
+            if extraites and manquants / extraites > seuil:
+                stats.inc_value(f"alertes/champ_souvent_vide/{champ}")
+                self.logger.error("%s vide pour %d recettes sur %d : le sélecteur %r ne marche plus ?",
+                                  champ, manquants, extraites, SELECTEURS[champ])
 
 
 # ---------------------------------------------------------------- petites fonctions

@@ -1,5 +1,7 @@
 # Réglages du scraper. Objectif : être POLI avec Marmiton pour ne pas se faire bloquer.
 
+import os
+
 BOT_NAME = "marmiton"
 SPIDER_MODULES = ["marmiton.spiders"]
 
@@ -32,3 +34,10 @@ DOWNLOADER_MIDDLEWARES = {
 # Fichier de sortie en UTF-8 (pour garder les accents lisibles)
 FEED_EXPORT_ENCODING = "utf-8"
 LOG_LEVEL = "INFO"
+
+# Redis : mémoire des recettes déjà vues entre deux lancements.
+# Sur ton ordinateur : localhost. Dans Docker (étape 3), on passera REDIS_URL=redis://redis:6379/0
+REDIS_URL = os.environ.get("REDIS_URL", "redis://localhost:6379/0")
+
+# Alerte si un champ lu en CSS (difficulté, coût) est vide pour plus de 50 % des recettes
+SEUIL_ALERTE_CHAMP_MANQUANT = 0.5

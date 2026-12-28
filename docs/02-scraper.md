@@ -81,7 +81,7 @@ python3 -m venv .venv               # crée un environnement Python isolé pour 
 source .venv/bin/activate           # l'active (le terminal affiche (.venv))
 pip install -r requirements.txt     # installe Scrapy et pytest
 
-python -m pytest -q                 # 1) les tests : doit afficher "6 passed"
+python -m pytest -q                 # 1) les tests : doit afficher "11 passed" (6 à l'étape 2a)
 
 # 2) un petit scraping de test : 2 mots-clés = 30 recettes, ~1 minute
 scrapy crawl recettes -a mots_cles=courgette,tarte -O test.json
