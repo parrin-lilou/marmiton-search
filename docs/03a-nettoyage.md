@@ -31,6 +31,10 @@ Caché dans le JSON-LD, il suit toujours le même ordre :
 On enlève donc d'abord le titre, **puis** on coupe aux virgules. Si le texte ne commence pas par le
 titre (format changé), on met `type_plat = null` plutôt que de deviner.
 
+**Limite connue** : quand Marmiton n'a pas de type de plat pour une recette, le 2e mot-clé est
+un ingrédient (ex. les Timbales de Jeanne → `type_plat = "saumon fumé"`). On ne peut pas le
+détecter automatiquement ; c'est rare (1 recette sur 29 dans notre test).
+
 **La roue de secours** : si le sélecteur CSS de la difficulté ou du coût est cassé (valeur `null`),
 on cherche l'une des valeurs connues (`Très facile`, `Facile`, `Moyenne`, `Difficile` /
 `Bon marché`, `Moyen`, `Assez cher`) dans les mots-clés. On cherche une **valeur**, pas une position,
@@ -48,7 +52,7 @@ car certains mots-clés finissent par un mot en plus (`"..., Très facile, Bon m
 cd marmiton-search
 git fetch && git checkout etape-3a-nettoyage
 cd scraper && source .venv/bin/activate
-python -m pytest -q                              # doit afficher "35 passed"
+python -m pytest -q                              # doit afficher "36 passed"
 python -m marmiton.nettoyage test1.json          # affiche tes 29 recettes nettoyées
 ```
 

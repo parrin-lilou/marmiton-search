@@ -71,6 +71,11 @@ def test_mot_apres_le_cout_garde():
     assert recette["tags"][-1] == "rapide"
 
 
+def test_type_plat_en_minuscules():
+    assert decouper_mots_cles("Tarte poires, Tarte à la frangipane, poire", "Tarte poires") == (
+        "tarte à la frangipane", ["poire"])
+
+
 def test_format_mots_cles_change():
     """Si les mots-clés ne commencent plus par le titre, on ne devine pas."""
     assert decouper_mots_cles("soupe, courgette", "Velouté de courgettes") == (None, [])

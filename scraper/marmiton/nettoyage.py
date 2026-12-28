@@ -105,7 +105,8 @@ def decouper_mots_cles(mots_cles, titre):
                 if not valeur_connue(m, DIFFICULTES) and not valeur_connue(m, COUTS)]
     if not morceaux:
         return None, []
-    return morceaux[0], morceaux[1:]
+    # type de plat en minuscules : "Tarte à la frangipane" et "tarte à la frangipane" = même filtre
+    return morceaux[0].lower(), morceaux[1:]
 
 
 def chercher_dans_mots_cles(mots_cles, valeurs):
