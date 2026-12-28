@@ -1,6 +1,7 @@
 # Étape 1 : les 3 services de stockage du projet.
 # Étape 3c : + le scraper, qui fait son crawl puis s'arrête.
 # Étape 4 : + l'indexeur, qui recopie en continu Mongo vers Elasticsearch.
+# Étape 5 : + l'API, qui répond aux recherches sur http://localhost:8000
 # Lancer :   docker compose up -d
 # Arrêter :  docker compose down        (les données sont gardées dans les volumes)
 # Tout effacer : docker compose down -v (supprime aussi les données)
@@ -85,6 +86,28 @@ services:
       elasticsearch:
         condition: service_healthy
     restart: unless-stopped               # s'il plante, Docker le relance
+
+  # L'API (étape 5) : construite à partir de api/Dockerfile. Elle reçoit les recherches,
+  # interroge Elasticsearch et garde les réponses 10 minutes dans Redis.
+  # L'essayer :            http://localhost:8000/docs
+  # La suivre :            docker compose logs -f api
+  api:
+    build: ./api
+    environment:
+      - ELASTICSEARCH_URL=http://elasticsearch:9200
+      - REDIS_URL=redis://redis:6379/0
+    ports:
+      - "8000:8000"
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:                          # l'image n'a pas curl : on demande la page avec Python
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/openapi.json')"]
+      interval: 10s
+      retries: 10
+    restart: unless-stopped               # si elle plante, Docker la relance
 
 volumes:
   mongo_data:

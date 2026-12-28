@@ -47,6 +47,8 @@ en UTC et au même format. Si on ajoute un champ au contrat, l'ajouter aussi dan
 
 > **Proposition à valider ensemble (Lilou + Camille).** Elle vient de la maquette de l'interface :
 > barre de recherche, filtres à gauche avec compteurs, tri, cartes de résultats, fiche d'une recette.
+>
+> Codée telle quelle dans `api/` (étape 5), avec les [précisions](#précisions-ajoutées-en-codant-lapi) plus bas.
 
 Le 2e contrat, entre la partie de Camille (API) et celle de Lilou (interface) :
 ```
@@ -166,3 +168,17 @@ sauf `date_scraping`. Si l'id n'existe pas : erreur **404**.
 ### Le cache Redis (étape 5)
 La clé du cache = l'adresse complète de la recherche, paramètres **triés** (pour que
 `?a=1&b=2` et `?b=2&a=1` tombent sur la même clé). Durée de vie proposée : 10 minutes.
+
+### Précisions ajoutées en codant l'API
+Ce que la proposition ne disait pas. **À valider ensemble aussi.**
+- **`q`** : **tous** les mots doivent être présents, dans le titre, le type de plat, les tags ou les
+  ingrédients. On ne cherche pas dans les étapes. 200 caractères maximum.
+- **`taille`** : 100 maximum. On ne peut pas aller au-delà de la 10 000e recette (`page` × `taille`).
+- **Tri** : à égalité, plus d'avis d'abord. Les recettes sans note ou sans temps sont à la fin.
+- **Champ inconnu** : il est présent et vaut `null` (jamais absent).
+- **Filtre coché sans résultat** : sa valeur n'est pas dans `filtres` (pas de valeur à 0). L'interface
+  doit donc garder elle-même la case cochée à l'écran.
+- **Cache** : une recherche sans résultat n'est pas gardée.
+- **Erreurs** : `404` recette inconnue, `422` paramètre incorrect, `503` Elasticsearch éteint ou index
+  pas encore créé. Le champ `detail` explique le problème (un texte ; pour `422`, souvent une liste).
+- **Adresse** : http://localhost:8000. Appels autorisés depuis n'importe quelle page web (CORS).
