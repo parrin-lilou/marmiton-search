@@ -23,7 +23,7 @@ page de résultats ──> lien "..._11173.aspx" ──> Redis : 11173 déjà vu
 ## Deux choix à savoir expliquer
 - **On note l'id (11173), pas l'URL.** L'id est unique et stable, même si Marmiton change le
   titre dans l'adresse.
-- **On note la recette APRÈS une extraction réussie.** Une recette en erreur (404, JSON-LD absent)
+- **On note la recette APRÈS une extraction réussie.** *(Depuis l'étape 3b : après son enregistrement dans Mongo.)* Une recette en erreur (404, JSON-LD absent)
   n'est pas notée : elle sera **retentée** au prochain lancement.
 
 ## Et si Redis est éteint ?
@@ -31,8 +31,8 @@ Le spider vérifie Redis au démarrage (`PING`). S'il ne répond pas, il **conti
 mais sans mémoire (tout est re-téléchargé), et il le signale : `alertes/redis_indisponible` +
 une ligne ERROR dans les logs. Le scraping n'est jamais bloqué par Redis.
 
-> Si les données de Redis sont perdues, on pourra reconstruire le carnet à partir des id déjà
-> présents dans Mongo (étape 3).
+> Si les données de Redis sont perdues, le carnet est reconstruit automatiquement à partir des
+> id présents dans Mongo (étape 3b).
 
 ## Bonus : alerte « champ souvent vide »
 La difficulté et le coût sont lus avec des **sélecteurs CSS** (fragiles). Pour chaque recette où
