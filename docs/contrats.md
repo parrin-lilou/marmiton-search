@@ -35,5 +35,126 @@ Si on change un champ, on met ce fichier à jour **et on prévient l'autre**.
 - **Filtres par intervalle / tri** : `temps_total`, `portions`, `note`, `nb_avis`.
 - Utiliser `id` comme identifiant du document ES : réindexer une recette la **remplace** au lieu de la dupliquer.
 
-## Réponse de l'API (étape 5)
-À définir ensemble au début de l'étape 5.
+## L'API (étape 5) : ce que l'interface demande et reçoit
+
+> **Proposition à valider ensemble (Lilou + Camille).** Elle vient de la maquette de l'interface :
+> barre de recherche, filtres à gauche avec compteurs, tri, cartes de résultats, fiche d'une recette.
+
+Le 2e contrat, entre la partie de Camille (API) et celle de Lilou (interface) :
+```
+Lilou (scraper) ──[recette dans Mongo, ci-dessus]──> Camille (ES + API)
+Camille (API)   ──[réponses de l'API, ci-dessous]──> Lilou (interface)
+```
+
+Deux adresses seulement.
+
+### 1. `GET /recherche` : la page de résultats
+
+Tous les paramètres sont **facultatifs**.
+
+| Paramètre | Exemple | Effet |
+| --- | --- | --- |
+| `q` | `courgette chèvre` | texte libre (titre, ingrédients, tags, type de plat…). Vide = toutes les recettes |
+| `categorie` | `Plat principal` | filtre ; **répétable** |
+| `type_plat` | `soupe` | filtre ; **répétable** |
+| `difficulte` | `Facile` | filtre ; **répétable** |
+| `cout` | `Bon marché` | filtre ; **répétable** |
+| `note_min` | `4.5` | garde les recettes avec `note >= 4.5` |
+| `temps_max` | `30` | garde les recettes avec `temps_total <= 30` (minutes) |
+| `tri` | `note_desc` | voir la liste ci-dessous. Par défaut : `pertinence` |
+| `page` | `2` | numéro de page, à partir de 1. Par défaut : 1 |
+| `taille` | `20` | nombre de recettes par page. Par défaut : 20 |
+
+Règle de combinaison :
+- **plusieurs valeurs d'un même filtre = OU** : `type_plat=soupe&type_plat=lasagnes` → soupes **ou** lasagnes ;
+- **des filtres différents = ET** : `difficulte=Facile&temps_max=30` → faciles **et** en 30 min max.
+
+Valeurs de `tri` :
+
+| `tri` | Ordre |
+| --- | --- |
+| `pertinence` | les plus proches du texte cherché d'abord (score Elasticsearch) |
+| `note_desc` | de la meilleure note à la moins bonne |
+| `note_asc` | de la moins bonne note à la meilleure |
+| `date_desc` | plus récentes d'abord. ⚠️ 64 % des recettes ont la fausse date du 23/10/2006 : on ne propose pas « plus anciennes » |
+| `temps_asc` | plus rapides d'abord |
+| `temps_desc` | plus longues d'abord |
+| `avis_desc` | plus d'avis d'abord |
+
+Exemple : `GET /recherche?q=courgette&difficulte=Facile&temps_max=60&tri=note_desc`
+
+Réponse :
+```json
+{
+  "total": 132,
+  "page": 1,
+  "taille": 20,
+  "resultats": [
+    {
+      "id": "22983",
+      "titre": "Gratin de Courgettes à la viande",
+      "image": "https://assets.afcdn.com/...",
+      "categorie": "Plat principal",
+      "type_plat": "gratin de légumes",
+      "note": 4.8,
+      "nb_avis": 258,
+      "temps_total": 120,
+      "difficulte": "Facile"
+    }
+  ],
+  "filtres": {
+    "categorie":  { "Plat principal": 80, "Entrée": 41, "Dessert": 11 },
+    "type_plat":  { "gratin de légumes": 25, "soupe": 18, "tarte salée": 12 },
+    "difficulte": { "Très facile": 70, "Facile": 50, "Moyenne": 12 },
+    "cout":       { "Bon marché": 90, "Moyen": 40, "Assez cher": 2 }
+  },
+  "depuis_cache": false
+}
+```
+
+- `resultats` : la **version courte** d'une recette, juste ce qu'il faut pour une carte.
+- `filtres` : les **compteurs** affichés à côté de chaque case (agrégations Elasticsearch).
+  - Seulement les valeurs **présentes** (pas de valeur à 0), triées de la plus fréquente à la moins fréquente.
+  - Le compteur d'un filtre tient compte de **tous les autres filtres, mais pas de lui-même**.
+    Ainsi, en cochant « Facile », les autres difficultés restent visibles avec leur nombre, et on
+    peut en cocher une 2e.
+- `depuis_cache` : `true` si la réponse vient du cache Redis. Pratique pour la démo et l'oral.
+
+### 2. `GET /recettes/{id}` : la fiche d'une recette
+
+Exemple : `GET /recettes/22983`
+
+Réponse : la recette **complète**, avec les mêmes champs que la recette nettoyée (tableau du haut),
+sauf `date_scraping`. Si l'id n'existe pas : erreur **404**.
+
+```json
+{
+  "id": "22983",
+  "url": "https://www.marmiton.org/recettes/recette_..._22983.aspx",
+  "titre": "Gratin de Courgettes à la viande",
+  "categorie": "Plat principal",
+  "type_plat": "gratin de légumes",
+  "temps_preparation": 60, "temps_cuisson": 60, "temps_total": 120,
+  "portions": 6,
+  "ingredients": ["6 courgettes de taille moyenne", "1 oignon"],
+  "etapes": ["Couper la moitié de l'oignon en lamelles…"],
+  "tags": ["courgette", "oignon", "viande hachée"],
+  "note": 4.8, "nb_avis": 258,
+  "difficulte": "Facile", "cout": "Moyen",
+  "auteur": "Anonyme",
+  "image": "https://assets.afcdn.com/...",
+  "date_publication": "2006-10-23T11:43:00+02:00"
+}
+```
+
+### Ce que l'interface affiche avec ces champs
+- **Carte** : image, catégorie, titre ; ligne 1 = note (+ nb d'avis) et temps ; ligne 2 = difficulté.
+- **Fiche** : temps, portions, note, difficulté, coût, date ; ingrédients ; étapes ; tags ;
+  « Recette proposée par {auteur} » en bas ; lien vers Marmiton.
+- **Filtres (à gauche)** : catégorie, difficulté, coût (cases à cocher + compteurs), type de plat
+  (liste déroulante + pastilles avec ×), note minimum (Toutes / 4,5+ / 4,7+ / 4,8+), temps
+  (Tous / ≤ 20 min / ≤ 30 min / ≤ 1 h).
+
+### Le cache Redis (étape 5)
+La clé du cache = l'adresse complète de la recherche, paramètres **triés** (pour que
+`?a=1&b=2` et `?b=2&a=1` tombent sur la même clé). Durée de vie proposée : 10 minutes.
