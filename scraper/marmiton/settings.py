@@ -41,3 +41,13 @@ REDIS_URL = os.environ.get("REDIS_URL", "redis://localhost:6379/0")
 
 # Alerte si un champ lu en CSS (difficulté, coût) est vide pour plus de 50 % des recettes
 SEUIL_ALERTE_CHAMP_MANQUANT = 0.5
+
+# MongoDB : où on enregistre les recettes (brutes + nettoyées). Voir marmiton/pipelines.py
+# Sur ton ordinateur : localhost. Dans Docker (étape 3c) : MONGO_URL=mongodb://mongo:27017
+MONGO_URL = os.environ.get("MONGO_URL", "mongodb://localhost:27017")
+MONGO_BASE = "marmiton"
+
+# Chaque recette renvoyée par le spider passe dans ce pipeline (le nombre = l'ordre)
+ITEM_PIPELINES = {
+    "marmiton.pipelines.MongoPipeline": 300,
+}

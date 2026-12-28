@@ -106,10 +106,11 @@ def test_recette_deja_vue_n_est_pas_retelechargee(spider):
     assert spider.crawler.stats.get_value("recettes/deja_vues") == 2
 
 
-def test_recette_notee_dans_redis_apres_extraction(spider):
+def test_recette_pas_notee_par_le_spider(spider):
+    """Depuis l'étape 3b, c'est le pipeline qui note la recette, APRÈS l'avoir mise dans Mongo."""
     html = (PAGES / "recette.html").read_text(encoding="utf-8")
     next(spider.parse_recette(fausse_reponse(URL_RECETTE, html)))
-    assert spider.redis.sismember(CLE_VUES, "11173")
+    assert not spider.redis.sismember(CLE_VUES, "11173")
 
 
 def test_recette_en_erreur_pas_notee(spider):

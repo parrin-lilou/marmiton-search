@@ -186,9 +186,9 @@ class RecettesSpider(scrapy.Spider):
             if item[champ] is None:
                 self.crawler.stats.inc_value(f"champs_manquants/{champ}")
 
-        # On note la recette comme vue SEULEMENT maintenant que l'extraction a réussi :
-        # une recette en erreur (404, pas de JSON-LD) sera retentée la prochaine fois.
-        self.marquer_vue(item["id"])
+        # La recette sera notée "vue" dans Redis par le pipeline (pipelines.py),
+        # une fois bien enregistrée dans Mongo. Une recette en erreur (404, pas de
+        # JSON-LD) n'arrive jamais jusque-là : elle sera retentée la prochaine fois.
         yield item
 
     # ------------------------------------------------------- 4. à la fin du crawl
