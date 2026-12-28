@@ -39,7 +39,7 @@ docker compose ps         # vérifie qu'ils sont "healthy"
 | --- | --- | --- |
 | 1 | Mongo, Redis, Elasticsearch avec Docker | [docs/01-docker.md](docs/01-docker.md) |
 | 2 | Scraper Marmiton + mémoire Redis | [docs/02-scraper.md](docs/02-scraper.md), [docs/02b-redis.md](docs/02b-redis.md) |
-| 3 | Nettoyage et stockage Mongo | à venir |
+| 3 | Nettoyage et stockage Mongo | [docs/03a-nettoyage.md](docs/03a-nettoyage.md), format : [docs/contrats.md](docs/contrats.md) |
 | 4 | Indexation Elasticsearch | à venir |
 | 5 | API et cache Redis | à venir |
 | 6 | Interface web | à venir |
