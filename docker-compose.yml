@@ -1,5 +1,6 @@
 # Étape 1 : les 3 services de stockage du projet.
 # Étape 3c : + le scraper, qui fait son crawl puis s'arrête.
+# Étape 4 : + l'indexeur, qui recopie en continu Mongo vers Elasticsearch.
 # Lancer :   docker compose up -d
 # Arrêter :  docker compose down        (les données sont gardées dans les volumes)
 # Tout effacer : docker compose down -v (supprime aussi les données)
@@ -66,6 +67,24 @@ services:
       redis:
         condition: service_healthy
     restart: "no"                         # une fois le crawl fini, on ne le relance pas
+
+  # L'indexeur (étape 4) : construit à partir de indexation/Dockerfile.
+  # Contrairement au scraper, il ne s'arrête pas : toutes les 30 s, il envoie à Elasticsearch
+  # les recettes arrivées dans Mongo. On peut donc chercher pendant que le crawl tourne.
+  # Le suivre :            docker compose logs -f indexeur
+  indexeur:
+    build: ./indexation
+    init: true                            # pour qu'il s'arrête tout de suite avec "docker compose down"
+    environment:
+      - MONGO_URL=mongodb://mongo:27017
+      - ELASTICSEARCH_URL=http://elasticsearch:9200
+      - INTERVALLE_SECONDES=30
+    depends_on:
+      mongo:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
+    restart: unless-stopped               # s'il plante, Docker le relance
 
 volumes:
   mongo_data:

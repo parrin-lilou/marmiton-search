@@ -32,10 +32,14 @@ cd marmiton-search
 docker compose up -d          # démarre les services en arrière-plan (et lance un crawl)
 docker compose ps             # vérifie qu'ils sont "healthy"
 docker compose logs -f scraper   # suit le crawl (Ctrl+C pour arrêter de regarder)
+docker compose logs -f indexeur  # suit l'arrivée des recettes dans Elasticsearch
 ```
 
 Le premier crawl prend les 108 mots-clés (environ 1 600 recettes, 30 à 40 minutes).
 Pour un essai rapide : `MOTS_CLES=courgette,tarte docker compose up scraper`.
+
+Dès que des recettes arrivent, on peut chercher dedans depuis le navigateur :
+http://localhost:9200/recettes/_search?q=titre:courgettes&pretty
 
 ## Avancement
 
@@ -44,7 +48,7 @@ Pour un essai rapide : `MOTS_CLES=courgette,tarte docker compose up scraper`.
 | 1 | Mongo, Redis, Elasticsearch avec Docker | [docs/01-docker.md](docs/01-docker.md) |
 | 2 | Scraper Marmiton + mémoire Redis | [docs/02-scraper.md](docs/02-scraper.md), [docs/02b-redis.md](docs/02b-redis.md) |
 | 3 | Nettoyage et stockage Mongo | [docs/03a-nettoyage.md](docs/03a-nettoyage.md), [docs/03b-mongo.md](docs/03b-mongo.md), [docs/03c-docker-scraper.md](docs/03c-docker-scraper.md), format : [docs/contrats.md](docs/contrats.md) |
-| 4 | Indexation Elasticsearch | à venir |
+| 4 | Indexation Elasticsearch | [docs/04-elasticsearch.md](docs/04-elasticsearch.md) |
 | 5 | API et cache Redis | à venir |
 | 6 | Interface web | à venir |
 | 7 | Fonctionnalités avancées Elasticsearch | à venir |
