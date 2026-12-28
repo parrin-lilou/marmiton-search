@@ -1,4 +1,5 @@
 # Étape 1 : les 3 services de stockage du projet.
+# Étape 3c : + le scraper, qui fait son crawl puis s'arrête.
 # Lancer :   docker compose up -d
 # Arrêter :  docker compose down        (les données sont gardées dans les volumes)
 # Tout effacer : docker compose down -v (supprime aussi les données)
@@ -45,6 +46,26 @@ services:
       test: ["CMD-SHELL", "curl -fs http://localhost:9200/_cluster/health || exit 1"]
       interval: 10s
       retries: 30
+
+  # Le scraper (étape 3) : construit à partir de scraper/Dockerfile.
+  # Il fait UN crawl puis s'arrête (ce n'est pas un serveur).
+  # Suivre le crawl :      docker compose logs -f scraper
+  # Relancer un crawl :    docker compose up scraper
+  # Quelques mots-clés :   MOTS_CLES=courgette,tarte docker compose up scraper
+  scraper:
+    build: ./scraper
+    environment:
+      # Dans Docker, "localhost" = la boîte du scraper elle-même.
+      # On appelle donc les autres services par leur NOM : mongo, redis.
+      - MONGO_URL=mongodb://mongo:27017
+      - REDIS_URL=redis://redis:6379/0
+      - MOTS_CLES=${MOTS_CLES:-}          # vide = les 108 mots-clés
+    depends_on:                           # attendre que Mongo et Redis soient prêts
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: "no"                         # une fois le crawl fini, on ne le relance pas
 
 volumes:
   mongo_data:

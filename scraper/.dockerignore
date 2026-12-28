@@ -1,0 +1,5 @@
+# Fichiers à NE PAS copier dans l'image Docker
+.venv
+__pycache__
+.pytest_cache
+*.json

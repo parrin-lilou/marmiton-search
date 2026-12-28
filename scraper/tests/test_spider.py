@@ -136,3 +136,14 @@ def test_alerte_si_difficulte_souvent_vide(spider):
     spider.closed("finished")
     assert spider.crawler.stats.get_value("alertes/champ_souvent_vide/difficulte") == 1
     assert spider.crawler.stats.get_value("alertes/champ_souvent_vide/cout") is None
+
+
+def test_mots_cles_depuis_variable_d_environnement(monkeypatch):
+    """Dans Docker, les mots-clés arrivent par la variable MOTS_CLES."""
+    monkeypatch.setenv("MOTS_CLES", "courgette, tarte")
+    assert RecettesSpider().mots_cles == ["courgette", "tarte"]
+
+
+def test_108_mots_cles_par_defaut(monkeypatch):
+    monkeypatch.delenv("MOTS_CLES", raising=False)
+    assert len(RecettesSpider().mots_cles) == 108

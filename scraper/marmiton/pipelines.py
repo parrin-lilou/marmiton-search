@@ -6,19 +6,24 @@
   4. on note son id dans Redis ("déjà vue") : seulement quand elle est bien dans Mongo
 
 Pas de doublons : index unique sur `id` + "upsert" (mise à jour si elle existe, sinon ajout).
+
+À la toute fin du crawl, un RAPPORT est ajouté dans la collection `rapports_scraping`.
 """
 import warnings
+from datetime import datetime, timezone
 
 # Avertissement sans conséquence de la bibliothèque cryptography, importée par pymongo
 warnings.filterwarnings("ignore", message="DSA is deprecated")
 
 import pymongo  # noqa: E402
+from scrapy import signals  # noqa: E402
 
 from marmiton.nettoyage import nettoyer  # noqa: E402
 from marmiton.spiders.recettes import CLE_VUES  # noqa: E402
 
 COLLECTION_BRUTES = "recettes_brutes"
 COLLECTION_PROPRES = "recettes"
+COLLECTION_RAPPORTS = "rapports_scraping"
 
 
 class MongoPipeline:
@@ -32,11 +37,15 @@ class MongoPipeline:
     @classmethod
     def from_crawler(cls, crawler):
         # Scrapy crée le pipeline avec les réglages de settings.py
-        return cls(
+        pipeline = cls(
             crawler,
             mongo_url=crawler.settings.get("MONGO_URL", "mongodb://localhost:27017"),
             mongo_base=crawler.settings.get("MONGO_BASE", "marmiton"),
         )
+        # Le rapport est écrit au signal "spider_closed" : c'est le tout dernier moment du crawl,
+        # quand toutes les stats (et les alertes de spider.closed) sont connues.
+        crawler.signals.connect(pipeline.ecrire_rapport, signal=signals.spider_closed)
+        return pipeline
 
     def connecter(self):
         """Connexion à Mongo (remplacée par un faux Mongo dans les tests)."""
@@ -99,5 +108,41 @@ class MongoPipeline:
             spider.crawler.stats.set_value("mongo/total_recettes", total)
             spider.logger.info("Mongo : %d recettes au total dans la collection '%s'",
                                total, COLLECTION_PROPRES)
-        if self.client is not None:
-            self.client.close()
+
+    # ------------------------------------------------ le rapport du crawl
+    def ecrire_rapport(self, spider, reason):
+        """Résume le crawl dans un document de la collection `rapports_scraping`."""
+        if self.base is None:            # Mongo n'a jamais répondu : rien à écrire
+            return
+        rapport = construire_rapport(self.crawler.stats.get_stats(), reason, spider.mots_cles)
+        self.base[COLLECTION_RAPPORTS].insert_one(dict(rapport))   # copie : Mongo ajoute un _id
+        spider.logger.info("Rapport de scraping : %s (%d ajoutées, %d erreurs, alertes : %s)",
+                           rapport["statut"], rapport["recettes_ajoutees"], rapport["erreurs"],
+                           rapport["alertes"] or "aucune")
+        self.client.close()
+
+
+def construire_rapport(stats, raison, mots_cles):
+    """Transforme les stats Scrapy en un petit rapport lisible, avec un statut OK / PROBLÈME."""
+    debut = stats.get("start_time")
+    fin = stats.get("finish_time") or datetime.now(timezone.utc)
+    alertes = sorted(cle.removeprefix("alertes/") for cle in stats if cle.startswith("alertes/"))
+    erreurs = stats.get("log_count/ERROR", 0)
+
+    probleme = raison != "finished" or erreurs > 0 or bool(alertes)
+    return {
+        "debut": debut,
+        "fin": fin,
+        "duree_secondes": round((fin - debut).total_seconds(), 1) if debut else None,
+        "nb_mots_cles": len(mots_cles),
+        "pages_telechargees": stats.get("downloader/response_count", 0),
+        "recettes_extraites": stats.get("recettes/extraites", 0),
+        "recettes_ajoutees": stats.get("mongo/recettes_ajoutees", 0),
+        "recettes_mises_a_jour": stats.get("mongo/recettes_mises_a_jour", 0),
+        "recettes_deja_vues": stats.get("recettes/deja_vues", 0),
+        "total_recettes": stats.get("mongo/total_recettes", 0),
+        "erreurs": erreurs,
+        "alertes": alertes,
+        "raison_fin": raison,
+        "statut": "PROBLÈME" if probleme else "OK",
+    }

@@ -7,7 +7,7 @@ import mongomock
 import pytest
 from scrapy.utils.test import get_crawler
 
-from marmiton.pipelines import MongoPipeline
+from marmiton.pipelines import MongoPipeline, construire_rapport
 from marmiton.spiders.recettes import CLE_VUES, RecettesSpider
 
 BRUTES = json.loads((Path(__file__).parent / "donnees" / "recettes_brutes.json").read_text(encoding="utf-8"))
@@ -84,3 +84,34 @@ def test_total_en_fin_de_crawl(pipeline, spider):
         pipeline.process_item(dict(brute))
     pipeline.close_spider()
     assert spider.crawler.stats.get_value("mongo/total_recettes") == 5
+
+
+# ------------------------------------------------------------ étape 3c : le rapport
+def test_rapport_ok_enregistre_dans_mongo(pipeline, spider, faux_mongo):
+    for brute in BRUTES:
+        pipeline.process_item(dict(brute))
+    pipeline.close_spider()
+    pipeline.ecrire_rapport(spider, "finished")
+    rapports = list(faux_mongo["marmiton"]["rapports_scraping"].find())
+    assert len(rapports) == 1
+    assert rapports[0]["statut"] == "OK"
+    assert rapports[0]["recettes_ajoutees"] == 5
+    assert rapports[0]["total_recettes"] == 5
+
+
+def test_rapport_probleme_si_alerte():
+    stats = {"alertes/redis_indisponible": 1, "recettes/extraites": 3}
+    rapport = construire_rapport(stats, "finished", ["courgette"])
+    assert rapport["statut"] == "PROBLÈME"
+    assert rapport["alertes"] == ["redis_indisponible"]
+
+
+def test_rapport_probleme_si_erreurs():
+    rapport = construire_rapport({"log_count/ERROR": 2}, "finished", ["courgette"])
+    assert rapport["statut"] == "PROBLÈME"
+    assert rapport["erreurs"] == 2
+
+
+def test_rapport_probleme_si_crawl_interrompu():
+    rapport = construire_rapport({}, "shutdown", ["courgette"])     # Ctrl+C par exemple
+    assert rapport["statut"] == "PROBLÈME"
