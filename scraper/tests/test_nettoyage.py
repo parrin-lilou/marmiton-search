@@ -114,3 +114,10 @@ def test_recette_complete():
 def test_toutes_les_recettes_ont_un_type_de_plat():
     for brute in BRUTES:
         assert nettoyer(brute, MAINTENANT)["type_plat"], brute["titre"]
+
+
+def test_titre_premiere_lettre_en_majuscule():
+    assert nettoyer_titre("gratin de ravioles et courgettes") == "Gratin de ravioles et courgettes"
+    # on ne touche qu'à la 1re lettre : le reste est gardé tel quel
+    assert nettoyer_titre("Tian de Courgettes et de Tomates") == "Tian de Courgettes et de Tomates"
+    assert nettoyer_titre("'The' tarte aux fraises") == "'The' tarte aux fraises"

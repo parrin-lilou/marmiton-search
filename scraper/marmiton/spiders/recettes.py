@@ -20,6 +20,7 @@ Lancer (depuis le dossier scraper/, avec Redis démarré : docker compose up -d 
   scrapy crawl recettes -a mots_cles=courgette,tarte -O test.json
 """
 import json
+import os
 import re
 
 import redis
@@ -79,8 +80,10 @@ class RecettesSpider(scrapy.Spider):
 
     def __init__(self, mots_cles=None, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        # -a mots_cles="poulet,tarte" permet de choisir les mots-clés en ligne de commande
-        self.mots_cles = mots_cles.split(",") if mots_cles else MOTS_CLES
+        # -a mots_cles="poulet,tarte" permet de choisir les mots-clés en ligne de commande.
+        # Dans Docker, on passe par la variable d'environnement MOTS_CLES. Sinon : les 108.
+        mots_cles = mots_cles or os.environ.get("MOTS_CLES")
+        self.mots_cles = [m.strip() for m in mots_cles.split(",") if m.strip()] if mots_cles else MOTS_CLES
 
     @classmethod
     def from_crawler(cls, crawler, *args, **kwargs):

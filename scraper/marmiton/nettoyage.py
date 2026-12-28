@@ -42,11 +42,15 @@ def liste_propre(elements):
 
 
 def nettoyer_titre(titre):
-    """'Tarte aux pommes : la meilleure recette' -> 'Tarte aux pommes'."""
+    """'Tarte aux pommes : la meilleure recette' -> 'Tarte aux pommes' ; 1re lettre en majuscule."""
     titre = texte_propre(titre)
     if titre is None:
         return None
-    return SUFFIXE_TITRE.sub("", titre) or None
+    titre = SUFFIXE_TITRE.sub("", titre)
+    if not titre:
+        return None
+    # 'gratin de ravioles' -> 'Gratin de ravioles' (on ne touche qu'à la 1re lettre)
+    return titre[0].upper() + titre[1:]
 
 
 def duree_en_minutes(duree):
