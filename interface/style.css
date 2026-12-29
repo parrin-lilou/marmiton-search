@@ -99,6 +99,13 @@ body {
 .fiche-pied a { color: var(--vert); font-weight: 600; }
 @media (max-width: 700px) { .colonnes { grid-template-columns: 1fr; } }
 
+/* ---- Étape 6d : les recettes similaires, sous la fiche ---- */
+.similaires { margin-top: 32px; }
+.similaires h2 { margin: 0 0 14px; font-size: 20px; }
+.similaires .cartes { grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.similaires .carte h2 { font-size: 15px; }
+@media (max-width: 800px) { .similaires .cartes { grid-template-columns: repeat(2, 1fr); } }
+
 /* ---- Les boutons de page ---- */
 .pages { display: flex; justify-content: center; gap: 6px; margin: 28px 0 8px; flex-wrap: wrap; }
 .pages button {
