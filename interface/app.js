@@ -386,16 +386,16 @@ function fabriquerFiche(r) {
 
   // La ligne d'infos : chaque info n'est affichée que si on la connaît
   const infos = element("div", "", "infos");
-  const info = (fort, suite = "") => {
+  const info = (fort, suite = "", avant = "") => {
     const span = element("span", "");
-    span.append(element("strong", fort), suite);
+    span.append(avant, element("strong", fort), suite);
     infos.append(span);
   };
   if (r.temps_total !== null) info(duree(r.temps_total), " au total");
   if (r.portions !== null) info(String(r.portions), r.portions > 1 ? " personnes" : " personne");
   if (r.note !== null) info(`★ ${virgule(r.note)}`, ` (${r.nb_avis} avis)`);
-  if (r.difficulte) info(r.difficulte);
-  if (r.cout) info(r.cout);
+  if (r.difficulte) info(r.difficulte, "", "Difficulté : ");
+  if (r.cout) info(r.cout, "", "Coût : ");
   // La date, sauf la fausse date de migration (857 recettes sur 1 336 l'ont)
   if (r.date_publication && !r.date_publication.startsWith(FAUSSE_DATE)) {
     info(r.date_publication.slice(0, 10).split("-").reverse().join("/"), " (publication)");   // 2015-05-20 -> 20/05/2015

@@ -24,7 +24,7 @@ photo, catégorie, infos, ingrédients, étapes, auteur et lien vers Marmiton.
 | Partie | Contenu |
 | --- | --- |
 | en haut | grande photo, « catégorie · type de plat », titre |
-| ligne d'infos | temps total, personnes, ★ note (avis), difficulté, coût, date de publication |
+| ligne d'infos | temps total, personnes, ★ note (avis), « Difficulté : … », « Coût : … », date de publication |
 | deux colonnes | **Ingrédients** (liste à puces), **Préparation** (liste numérotée) |
 | en bas | « Recette proposée par … », « Voir la recette sur Marmiton ↗ » (nouvel onglet) |
 
