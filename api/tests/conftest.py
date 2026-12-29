@@ -27,6 +27,9 @@ from indexeur.mapping import MAPPING, REGLAGES  # noqa: E402
 PROPRES = json.loads((INDEXATION / "tests" / "donnees" / "recettes_propres.json").read_text(encoding="utf-8"))
 INDEX_TEST = "recettes_test_api"
 
+# Les ids des recettes d'essai, avec un nom plus parlant
+VELOUTE, TARTE_THON, TIMBALES, TARTE_CITRON, GRATIN, MYSTERE = "21369", "17226", "21864", "22082", "22983", "999"
+
 # Une 6e recette, avec tout ce qui a le droit d'être vide dans le contrat
 PRESQUE_VIDE = {champ: None for champ in PROPRES[0]} | {
     "id": "999", "url": "https://www.marmiton.org/recettes/recette_mystere_999.aspx", "titre": "Plat mystère",

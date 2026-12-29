@@ -45,7 +45,7 @@ Ce qui suit le `?`, ce sont les **paramètres**, séparés par des `&`.
 - On ne cherche **pas dans les étapes** : « four » ramènerait presque toutes les recettes.
 
 **Limites connues** : « soupe » trouve aussi les recettes avec « 2 cuillères à **soupe** » (plus bas
-dans la liste), et une faute de frappe (« corgette ») ne trouve rien. C'est un bon sujet pour l'étape 7.
+dans la liste). Les fautes de frappe (« corgette »), elles, sont gérées depuis l'[étape 7](07-recherche-avancee.md).
 
 ## Le point délicat : les compteurs
 À gauche de l'écran : `☑ Facile (6)  ☐ Très facile (9)`. Si on cochait « Facile » et qu'on comptait
@@ -104,7 +104,7 @@ Les tests :
 source .venv/bin/activate
 cd api
 pip install -r requirements.txt
-python -m pytest -q                      # "50 passed" (ou "5 passed, 45 skipped" si Elasticsearch est éteint)
+python -m pytest -q                      # tout doit être "passed" (beaucoup de "skipped" = Elasticsearch est éteint)
 ```
 La plupart utilisent un **vrai** Elasticsearch, avec un index à part (`recettes_test_api`) : tes
 recettes ne risquent rien. Redis est remplacé par un faux.

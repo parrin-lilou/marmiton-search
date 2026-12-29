@@ -1,4 +1,6 @@
 """Que se passe-t-il quand un service est éteint ? (tests sans Docker, sauf le premier et le dernier)"""
+import json
+
 import pytest
 import redis
 from elasticsearch import Elasticsearch
@@ -18,7 +20,7 @@ def test_redis_eteint_la_recherche_marche_quand_meme(client, monkeypatch):
         assert reponse.json()["depuis_cache"] is False
 
 
-@pytest.mark.parametrize("adresse", ["/recherche", "/recettes/22983"])
+@pytest.mark.parametrize("adresse", ["/recherche", "/recettes/22983", "/recettes/22983/similaires"])
 def test_elasticsearch_eteint_503(faux_redis, monkeypatch, adresse):
     monkeypatch.setattr(main, "es", Elasticsearch(f"http://{ADRESSE_MORTE}", max_retries=0))
     reponse = TestClient(main.app).get(adresse)
@@ -26,12 +28,24 @@ def test_elasticsearch_eteint_503(faux_redis, monkeypatch, adresse):
     assert "Elasticsearch" in reponse.json()["detail"]
 
 
-@pytest.mark.parametrize("adresse", ["/recherche", "/recettes/22983"])
+@pytest.mark.parametrize("adresse", ["/recherche", "/recettes/22983", "/recettes/22983/similaires"])
 def test_index_pas_encore_cree_503(client, monkeypatch, adresse):
     monkeypatch.setattr(main, "NOM_INDEX", "index_qui_n_existe_pas")
     reponse = client.get(adresse)
     assert reponse.status_code == 503
     assert "indexeur" in reponse.json()["detail"]
+
+
+def test_une_reponse_gardee_avant_l_etape_7_reste_lisible(client, faux_redis):
+    """Juste après la mise à jour, Redis contient encore des réponses sans "approximatif"."""
+    client.get("/recherche?q=tarte")
+    [cle] = faux_redis.keys("recherche:*")
+    ancienne = json.loads(faux_redis.get(cle))
+    ancienne.pop("approximatif", None)
+    faux_redis.set(cle, json.dumps(ancienne))
+    reponse = client.get("/recherche?q=tarte")
+    assert reponse.status_code == 200
+    assert (reponse.json()["depuis_cache"], reponse.json()["approximatif"]) == (True, False)
 
 
 def test_cle_de_cache_lisible_et_triee():

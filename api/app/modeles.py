@@ -34,6 +34,12 @@ class PageDeResultats(BaseModel):
     resultats: list[Carte]
     filtres: Compteurs
     depuis_cache: bool
+    approximatif: bool = False       # étape 7 : True = un mot n'existait pas, on a cherché les mots proches
+
+
+class RecettesSimilaires(BaseModel):
+    """Étape 7 : de la plus proche à la moins proche."""
+    resultats: list[Carte]
 
 
 class Recette(BaseModel):
