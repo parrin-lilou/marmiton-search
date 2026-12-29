@@ -1,7 +1,7 @@
 // Étape 6 : l'ACTION de la page (JavaScript).
 // Le principe : on demande à l'API, on reçoit du JSON, on fabrique les cartes ET les filtres.
 // L'API est décrite dans docs/contrats.md.
-// 6a : recherche, cartes, pages.  6b : filtres à gauche et tri.
+// 6a : recherche, cartes, pages.  6b : filtres à gauche et tri.  6c : fiche d'une recette.
 
 // La page tourne dans le NAVIGATEUR de l'utilisateur, hors de Docker : on appelle donc l'API par
 // la même adresse que la page (localhost sur ton Mac), port 8000. Pas "api:8000", qui n'existe que dans Docker.
@@ -92,8 +92,10 @@ function afficherMessage(texte) {
 
 // ------------------------------------------------------------------ 3. une carte = une recette
 function fabriquerCarte(recette) {
-  const carte = document.createElement("article");
+  // La carte est un LIEN vers « #recette/22983 » : cliquer change l'adresse, et la partie 7 ouvre la fiche
+  const carte = document.createElement("a");
   carte.className = "carte";
+  carte.href = `#recette/${encodeURIComponent(recette.id)}`;
 
   // La photo (ou un rectangle gris si Marmiton n'en donnait pas)
   if (recette.image) {
@@ -266,6 +268,9 @@ function filtresActifs() {
 
 function relancer() {
   recherche.page = 1;           // de nouveaux filtres = de nouveaux résultats : on repart de la page 1
+  positionDansLaListe = 0;
+  // Une recherche tapée pendant qu'une fiche est ouverte : on revient à la liste
+  if (window.location.hash.startsWith("#recette/")) window.location.hash = "";
   chercher();
 }
 
@@ -306,4 +311,137 @@ document.getElementById("effacer").addEventListener("click", () => {
   chercher();
 });
 
+// ------------------------------------------------------------------ 7. la fiche d'une recette (étape 6c)
+// L'adresse dit ce qu'il faut montrer :  localhost:8080/#recette/22983  -> la fiche ;  sinon -> la liste.
+// Comme ça, le bouton « Précédent » du navigateur marche, et on peut copier le lien d'une recette.
+const FAUSSE_DATE = "2006-10-23";   // date de la migration du site Marmiton, pas la vraie date de publication
+let ouverteDepuisLaListe = false;   // pour savoir si « Retour » peut simplement revenir en arrière
+let positionDansLaListe = 0;        // pour retrouver l'endroit où on était dans la liste
+
+function suivreAdresse() {
+  const morceaux = window.location.hash.match(/^#recette\/(.+)$/);
+  if (morceaux) {
+    ouvrirFiche(decodeURIComponent(morceaux[1]));
+  } else {
+    montrerListe();
+  }
+}
+
+function montrerListe() {
+  document.getElementById("fiche").hidden = true;
+  document.getElementById("liste").hidden = false;
+  window.scrollTo(0, positionDansLaListe);
+}
+
+async function ouvrirFiche(id) {
+  if (!document.getElementById("liste").hidden) positionDansLaListe = window.scrollY;
+  const fiche = document.getElementById("fiche");
+  document.getElementById("liste").hidden = true;
+  fiche.hidden = false;
+  fiche.replaceChildren(boutonRetour(), element("p", "Chargement…", "message"));
+  window.scrollTo(0, 0);
+
+  try {
+    // L'AUTRE adresse de l'API : la recette complète (ingrédients, étapes, auteur…)
+    const reponse = await fetch(`${API}/recettes/${encodeURIComponent(id)}`);
+    if (reponse.status === 404) {
+      fiche.replaceChildren(boutonRetour(), element("p", "Cette recette n'existe pas (ou plus).", "message"));
+      return;
+    }
+    if (!reponse.ok) throw new Error(`L'API a répondu ${reponse.status}`);
+    fiche.replaceChildren(boutonRetour(), fabriquerFiche(await reponse.json()));
+  } catch (erreur) {
+    console.error(erreur);
+    fiche.replaceChildren(boutonRetour(), element("p", "Le serveur ne répond pas. Réessaie dans un instant.", "message"));
+  }
+}
+
+function boutonRetour() {
+  const bouton = element("button", "← Retour aux résultats", "retour");
+  bouton.type = "button";
+  bouton.addEventListener("click", () => {
+    if (ouverteDepuisLaListe) {
+      history.back();                       // comme le bouton « Précédent » du navigateur
+    } else {
+      window.location.hash = "";            // fiche ouverte par un lien copié : on va à la liste
+    }
+  });
+  return bouton;
+}
+
+function fabriquerFiche(r) {
+  const corps = element("div", "", "fiche-corps");
+  if (r.image) {
+    const photo = document.createElement("img");
+    photo.src = r.image;
+    photo.alt = r.titre;
+    photo.className = "fiche-photo";
+    photo.addEventListener("error", () => photo.remove());
+    corps.append(photo);
+  }
+
+  const texte = element("div", "", "fiche-texte");
+  texte.append(element("p", [r.categorie, r.type_plat].filter(Boolean).join(" · "), "fiche-categorie"));
+  texte.append(element("h1", r.titre));
+
+  // La ligne d'infos : chaque info n'est affichée que si on la connaît
+  const infos = element("div", "", "infos");
+  const info = (fort, suite = "") => {
+    const span = element("span", "");
+    span.append(element("strong", fort), suite);
+    infos.append(span);
+  };
+  if (r.temps_total !== null) info(duree(r.temps_total), " au total");
+  if (r.portions !== null) info(String(r.portions), r.portions > 1 ? " personnes" : " personne");
+  if (r.note !== null) info(`★ ${virgule(r.note)}`, ` (${r.nb_avis} avis)`);
+  if (r.difficulte) info(r.difficulte);
+  if (r.cout) info(r.cout);
+  // La date, sauf la fausse date de migration (857 recettes sur 1 336 l'ont)
+  if (r.date_publication && !r.date_publication.startsWith(FAUSSE_DATE)) {
+    info(r.date_publication.slice(0, 10).split("-").reverse().join("/"), " (publication)");   // 2015-05-20 -> 20/05/2015
+  }
+  texte.append(infos);
+
+  // Ingrédients à gauche, étapes à droite
+  const liste = (balise, lignes) => {
+    const l = document.createElement(balise);
+    l.append(...lignes.map((ligne) => element("li", ligne)));
+    return l;
+  };
+  const ingredients = element("section", "");
+  ingredients.append(element("h2", "Ingrédients"), liste("ul", r.ingredients));
+  const etapes = element("section", "");
+  etapes.append(element("h2", "Préparation"), liste("ol", r.etapes));      // ol = liste numérotée
+  const colonnes = element("div", "", "colonnes");
+  colonnes.append(ingredients, etapes);
+  texte.append(colonnes);
+
+  if (r.tags.length) {
+    const tags = element("div", "", "tags");
+    tags.append("Tags :", ...r.tags.map((t) => element("span", t, "tag")));
+    texte.append(tags);
+  }
+
+  // En bas : l'auteur, et le lien vers la vraie page Marmiton (ouverte dans un nouvel onglet)
+  const pied = element("div", "", "fiche-pied");
+  const auteur = element("span", "Recette proposée par ");
+  auteur.append(element("strong", r.auteur || "Anonyme"));
+  const lien = element("a", "Voir la recette sur Marmiton ↗");
+  lien.href = r.url;
+  lien.target = "_blank";
+  lien.rel = "noopener";
+  pied.append(auteur, lien);
+  texte.append(pied);
+
+  corps.append(texte);
+  return corps;
+}
+
+// Chaque fois que l'adresse change (clic sur une carte, « Précédent »…)
+window.addEventListener("hashchange", () => {
+  ouverteDepuisLaListe = window.location.hash.startsWith("#recette/");
+  suivreAdresse();
+});
+
 chercher();                               // à l'ouverture : toutes les recettes, mieux notées d'abord
+suivreAdresse();                          // et si l'adresse contient déjà #recette/…, on ouvre la fiche

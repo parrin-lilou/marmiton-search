@@ -52,5 +52,5 @@ Dès que des recettes arrivent, on peut chercher dedans depuis le navigateur :
 | 3 | Nettoyage et stockage Mongo | [docs/03a-nettoyage.md](docs/03a-nettoyage.md), [docs/03b-mongo.md](docs/03b-mongo.md), [docs/03c-docker-scraper.md](docs/03c-docker-scraper.md), format : [docs/contrats.md](docs/contrats.md) |
 | 4 | Indexation Elasticsearch | [docs/04-elasticsearch.md](docs/04-elasticsearch.md) |
 | 5 | API et cache Redis | [docs/05-api.md](docs/05-api.md) |
-| 6 | Interface web | [docs/06a-interface.md](docs/06a-interface.md), [docs/06b-filtres.md](docs/06b-filtres.md) |
+| 6 | Interface web | [docs/06a-interface.md](docs/06a-interface.md), [docs/06b-filtres.md](docs/06b-filtres.md), [docs/06c-fiche.md](docs/06c-fiche.md) |
 | 7 | Fonctionnalités avancées Elasticsearch | à venir |
