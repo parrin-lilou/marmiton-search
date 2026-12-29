@@ -56,7 +56,7 @@ Lilou (scraper) ──[recette dans Mongo, ci-dessus]──> Camille (ES + API)
 Camille (API)   ──[réponses de l'API, ci-dessous]──> Lilou (interface)
 ```
 
-Deux adresses seulement.
+Trois adresses : `/recherche`, `/recettes/{id}` et, depuis l'étape 7, `/recettes/{id}/similaires`.
 
 ### 1. `GET /recherche` : la page de résultats
 
@@ -118,7 +118,8 @@ Réponse :
     "difficulte": { "Très facile": 70, "Facile": 50, "Moyenne": 12 },
     "cout":       { "Bon marché": 90, "Moyen": 40, "Assez cher": 2 }
   },
-  "depuis_cache": false
+  "depuis_cache": false,
+  "approximatif": false
 }
 ```
 
@@ -129,6 +130,8 @@ Réponse :
     Ainsi, en cochant « Facile », les autres difficultés restent visibles avec leur nombre, et on
     peut en cocher une 2e.
 - `depuis_cache` : `true` si la réponse vient du cache Redis. Pratique pour la démo et l'oral.
+- `approximatif` (étape 7) : `true` si un mot tapé n'existe dans aucune recette et qu'on a donc cherché
+  des mots proches (« corgette » → recettes à la courgette). Voir [07-recherche-avancee.md](07-recherche-avancee.md).
 
 ### 2. `GET /recettes/{id}` : la fiche d'une recette
 
@@ -156,6 +159,29 @@ sauf `date_scraping`. Si l'id n'existe pas : erreur **404**.
   "date_publication": "2006-10-23T11:43:00+02:00"
 }
 ```
+
+### 3. `GET /recettes/{id}/similaires` : les recettes qui ressemblent (étape 7)
+
+Exemple : `GET /recettes/22983/similaires?taille=4`
+
+| Paramètre | Effet |
+| --- | --- |
+| `taille` | nombre maximum de recettes, de 1 à 20. Par défaut : 4 |
+
+Réponse : la plus proche d'abord. Chaque recette a **exactement les mêmes champs qu'une carte** de
+`/recherche`, donc l'interface peut réutiliser `fabriquerCarte`.
+```json
+{ "resultats": [ { "id": "21369", "titre": "Velouté de courgettes", "...": "..." } ] }
+```
+- La recette elle-même n'est jamais dans la liste.
+- La liste peut être plus courte que `taille`, ou **vide** : dans ce cas, ne pas afficher le bloc.
+- Id inconnu : erreur **404**, comme pour la fiche.
+
+**À savoir pour l'affichage** (partie de Lilou) :
+- cliquer sur une recette similaire ouvre une fiche **depuis une fiche** : « ← Retour aux résultats »
+  utilise `history.back()`, il reviendra donc à la fiche précédente et pas à la liste ;
+- quand `approximatif` vaut `true`, un petit message serait utile, par exemple :
+  « Aucune recette avec « corgette ». Voici les plus proches. »
 
 ### Ce que l'interface affiche avec ces champs
 - **Carte** : image, catégorie, titre ; ligne 1 = note (+ nb d'avis) et temps ; ligne 2 = difficulté.

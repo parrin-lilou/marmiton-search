@@ -1,8 +1,9 @@
 """L'API : reçoit les recherches de l'interface, interroge Elasticsearch, répond en JSON.
 
-Deux adresses, décrites dans docs/contrats.md :
-  GET /recherche       -> la page de résultats
-  GET /recettes/{id}   -> la fiche d'une recette
+Trois adresses, décrites dans docs/contrats.md :
+  GET /recherche                  -> la page de résultats
+  GET /recettes/{id}              -> la fiche d'une recette
+  GET /recettes/{id}/similaires   -> les recettes qui lui ressemblent (étape 7)
 
 Lancer sur ton ordinateur (depuis le dossier api/) :
   uvicorn app.main:app --reload      -> puis ouvrir http://localhost:8000/docs
@@ -17,8 +18,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.cache import CacheRecherches, cle_de_cache
-from app.modeles import Erreur, PageDeResultats, Recette
-from app.recherche import construire_reponse, construire_requete
+from app.modeles import Erreur, PageDeResultats, Recette, RecettesSimilaires
+from app.recherche import (construire_reponse, construire_requete, construire_requete_similaires,
+                           lire_mots_inconnus, requete_mots_inconnus)
 
 # Sur ton ordinateur : localhost. Dans Docker : le nom des services (voir docker-compose.yml)
 ELASTICSEARCH_URL = os.environ.get("ELASTICSEARCH_URL", "http://localhost:9200")
@@ -80,23 +82,47 @@ def rechercher(
     # 2. Sinon, on demande à Elasticsearch
     try:
         reponse_es = es.search(index=NOM_INDEX, **construire_requete(a_cocher=a_cocher, **autres))
+        reponse = construire_reponse(reponse_es, page, taille)
+
+        # 3. Rien trouvé ? Si un mot n'existe dans aucune recette, c'est sans doute une faute de frappe :
+        #    on recommence en acceptant des mots proches ("corgette" trouve "courgette")
+        if q and not reponse["total"]:
+            inconnus = lire_mots_inconnus(es.search(index=NOM_INDEX, **requete_mots_inconnus(q)))
+            if inconnus:
+                requete = construire_requete(a_cocher=a_cocher, inconnus=inconnus, **autres)
+                reponse_es = es.search(index=NOM_INDEX, **requete)
+                approximatif = reponse_es["hits"]["total"]["value"] > 0
+                reponse = construire_reponse(reponse_es, page, taille, approximatif)
     except NotFoundError:
         raise index_absent()
-    reponse = construire_reponse(reponse_es, page, taille)
 
-    # 3. On garde la réponse pour la prochaine fois. Pas si elle est vide : au tout premier
+    # 4. On garde la réponse pour la prochaine fois. Pas si elle est vide : au tout premier
     #    lancement, les recettes arrivent peu à peu, on ne veut pas répondre "rien" pendant 10 minutes
     if reponse["total"]:
         cache.garder(cle, reponse)
     return reponse
 
 
-@app.get("/recettes/{id}", response_model=Recette, responses={404: {"model": Erreur}, 503: {"model": Erreur}})
-def fiche_recette(id: str):
-    """La fiche complète d'une recette."""
+def chercher_fiche(id):
+    """La recette telle qu'elle est dans Elasticsearch. Erreur 404 si elle n'existe pas."""
     try:
         return es.get(index=NOM_INDEX, id=id)["_source"]
     except NotFoundError as erreur:
         if "found" in erreur.body:                   # l'index existe, mais pas cette recette
             raise HTTPException(404, f"Aucune recette avec l'id {id}.")
         raise index_absent()
+
+
+@app.get("/recettes/{id}", response_model=Recette, responses={404: {"model": Erreur}, 503: {"model": Erreur}})
+def fiche_recette(id: str):
+    """La fiche complète d'une recette."""
+    return chercher_fiche(id)
+
+
+@app.get("/recettes/{id}/similaires", response_model=RecettesSimilaires,
+         responses={404: {"model": Erreur}, 503: {"model": Erreur}})
+def recettes_similaires(id: str, taille: Annotated[int, Query(ge=1, le=20)] = 4):
+    """Les recettes qui ressemblent à celle-ci (titre, type de plat, tags), la plus proche d'abord."""
+    chercher_fiche(id)                               # pour répondre 404 si l'id n'existe pas
+    reponse_es = es.search(index=NOM_INDEX, **construire_requete_similaires(id, NOM_INDEX, taille))
+    return {"resultats": [hit["_source"] for hit in reponse_es["hits"]["hits"]]}

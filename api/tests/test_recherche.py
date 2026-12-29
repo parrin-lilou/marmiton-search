@@ -1,9 +1,7 @@
 """GET /recherche, vérifié règle par règle d'après docs/contrats.md (vrai Elasticsearch)."""
 import pytest
 
-from tests.conftest import INDEX_TEST
-
-VELOUTE, TARTE_THON, TIMBALES, TARTE_CITRON, GRATIN, MYSTERE = "21369", "17226", "21864", "22082", "22983", "999"
+from tests.conftest import GRATIN, INDEX_TEST, MYSTERE, TARTE_CITRON, TARTE_THON, TIMBALES, VELOUTE
 
 
 def chercher(client, **parametres):
@@ -22,7 +20,7 @@ def test_sans_parametre_renvoie_toutes_les_recettes(client):
     reponse = chercher(client)
     assert (reponse["total"], reponse["page"], reponse["taille"]) == (6, 1, 20)
     assert len(reponse["resultats"]) == 6
-    assert set(reponse) == {"total", "page", "taille", "resultats", "filtres", "depuis_cache"}
+    assert set(reponse) == {"total", "page", "taille", "resultats", "filtres", "depuis_cache", "approximatif"}
 
 
 def test_une_carte_a_exactement_les_champs_du_contrat(client):
