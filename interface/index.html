@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!-- Étape 6 : le SQUELETTE de la page (HTML).
      Les zones vides (id="...") sont remplies par app.js avec les réponses de l'API.
-     6a : barre de recherche, cartes, pages. 6b : filtres à gauche et tri. -->
+     6a : barre de recherche, cartes, pages. 6b : filtres à gauche et tri. 6c : fiche d'une recette. -->
 <html lang="fr">
 <head>
   <meta charset="utf-8">
@@ -23,7 +23,8 @@
     </div>
   </header>
 
-  <main class="contenu">
+  <!-- La LISTE : filtres + résultats. Cachée quand une fiche est ouverte. -->
+  <main id="liste" class="contenu">
     <!-- Colonne de gauche : les filtres (étape 6b) -->
     <aside class="filtres" aria-label="Filtres">
       <div class="filtres-titre">
@@ -75,6 +76,9 @@
       <nav id="pages" class="pages"></nav>       <!-- 1 2 3 … 112 Suivant -->
     </div>
   </main>
+
+  <!-- La FICHE d'une recette (étape 6c) : remplie par app.js, cachée tant qu'on n'a pas cliqué sur une carte -->
+  <article id="fiche" class="fiche" hidden></article>
 
   <script src="app.js"></script>
 </body>
