@@ -121,12 +121,23 @@ function afficherPages(total) {
   };
 
   zone.append(bouton("‹ Précédent", recherche.page - 1));
-  // Au plus 7 numéros autour de la page actuelle, pour ne pas en afficher 100
-  const debut = Math.max(1, Math.min(recherche.page - 3, nbPages - 6));
-  for (let p = debut; p <= Math.min(nbPages, debut + 6); p++) {
+  // Toujours la 1re et la dernière page, plus 2 pages de chaque côté de la page actuelle.
+  // Des « … » remplacent les numéros sautés :  1 … 4 5 [6] 7 8 … 112
+  let precedent = 0;
+  for (const p of numerosAfficher(recherche.page, nbPages)) {
+    if (p > precedent + 1) zone.append(element("span", "…", "points"));
     zone.append(bouton(String(p), p, p === recherche.page));
+    precedent = p;
   }
   zone.append(bouton("Suivant ›", recherche.page + 1));
+}
+
+function numerosAfficher(actuelle, nbPages) {
+  const numeros = [];
+  for (let p = 1; p <= nbPages; p++) {
+    if (p === 1 || p === nbPages || Math.abs(p - actuelle) <= 2) numeros.push(p);
+  }
+  return numeros;
 }
 
 function allerPage(page) {

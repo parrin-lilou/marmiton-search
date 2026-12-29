@@ -54,4 +54,5 @@ body {
   border-radius: 8px; background: white; cursor: pointer; font-size: 15px;
 }
 .pages button.active { background: var(--vert); border-color: var(--vert); color: white; }
+.pages .points { align-self: center; padding: 0 4px; color: var(--texte-doux); }
 .pages button:disabled { opacity: 0.4; cursor: default; }
