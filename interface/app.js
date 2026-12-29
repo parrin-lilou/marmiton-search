@@ -115,10 +115,10 @@ function fabriquerCarte(recette) {
   const ligne1 = element("p", "", "ligne");
   if (recette.note !== null) {
     ligne1.append(element("span", "★ ", "etoile"), `${virgule(recette.note)} (${recette.nb_avis} avis)`);
+  } else {
+    ligne1.append("Pas encore d'avis");   // recette récente : personne ne l'a encore notée
   }
-  if (recette.temps_total !== null) {
-    ligne1.append(`${recette.note !== null ? "  ·  " : ""}⏱ ${duree(recette.temps_total)}`);
-  }
+  if (recette.temps_total !== null) ligne1.append(`  ·  ⏱ ${duree(recette.temps_total)}`);
   texte.append(ligne1);
   if (recette.difficulte) texte.append(element("p", recette.difficulte, "ligne"));
 
