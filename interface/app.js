@@ -416,11 +416,6 @@ function fabriquerFiche(r) {
   colonnes.append(ingredients, etapes);
   texte.append(colonnes);
 
-  if (r.tags.length) {
-    const tags = element("div", "", "tags");
-    tags.append("Tags :", ...r.tags.map((t) => element("span", t, "tag")));
-    texte.append(tags);
-  }
 
   // En bas : l'auteur, et le lien vers la vraie page Marmiton (ouverte dans un nouvel onglet)
   const pied = element("div", "", "fiche-pied");

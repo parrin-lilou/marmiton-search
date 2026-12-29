@@ -95,8 +95,6 @@ body {
 .colonnes h2 { margin: 0 0 10px; font-size: 19px; }
 .colonnes ul, .colonnes ol { margin: 0; padding-left: 20px; line-height: 1.6; }
 .colonnes ol li { margin-bottom: 10px; }
-.tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 24px 0 0; font-size: 14px; color: var(--texte-doux); }
-.tag { padding: 3px 10px; border-radius: 999px; background: var(--fond); border: 1px solid var(--bordure); color: var(--texte); }
 .fiche-pied { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 24px; padding-top: 14px; border-top: 1px solid var(--bordure); font-size: 14px; color: var(--texte-doux); }
 .fiche-pied a { color: var(--vert); font-weight: 600; }
 @media (max-width: 700px) { .colonnes { grid-template-columns: 1fr; } }

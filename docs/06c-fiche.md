@@ -2,7 +2,7 @@
 
 ## Le but
 Les cartes ne montrent qu'un résumé. En 6c, **cliquer sur une carte ouvre la fiche complète** :
-photo, catégorie, infos, ingrédients, étapes, tags, auteur et lien vers Marmiton.
+photo, catégorie, infos, ingrédients, étapes, auteur et lien vers Marmiton.
 
 ## Ce qui se passe quand on clique sur une carte
 1. La carte est un **lien** vers `#recette/22983`. Cliquer change seulement la **fin de l'adresse**
@@ -26,9 +26,12 @@ photo, catégorie, infos, ingrédients, étapes, tags, auteur et lien vers Marmi
 | en haut | grande photo, « catégorie · type de plat », titre |
 | ligne d'infos | temps total, personnes, ★ note (avis), difficulté, coût, date de publication |
 | deux colonnes | **Ingrédients** (liste à puces), **Préparation** (liste numérotée) |
-| en bas | tags, « Recette proposée par … », « Voir la recette sur Marmiton ↗ » (nouvel onglet) |
+| en bas | « Recette proposée par … », « Voir la recette sur Marmiton ↗ » (nouvel onglet) |
 
 Une info inconnue (`null`) n'est simplement pas affichée.
+
+**Les tags ne sont pas affichés** : ce sont presque toujours les ingrédients principaux, donc un doublon
+de la liste « Ingrédients ». Ils restent dans Elasticsearch, où ils servent à la recherche.
 
 **La date de publication** n'est pas affichée quand c'est le **23/10/2006** : c'est la date de la
 migration du site Marmiton, pas la vraie date (857 recettes sur 1 336 l'ont).
