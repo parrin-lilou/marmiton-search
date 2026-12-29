@@ -2,6 +2,7 @@
 # Étape 3c : + le scraper, qui fait son crawl puis s'arrête.
 # Étape 4 : + l'indexeur, qui recopie en continu Mongo vers Elasticsearch.
 # Étape 5 : + l'API, qui répond aux recherches sur http://localhost:8000
+# Étape 6 : + l'interface, la page web sur http://localhost:8080
 # Lancer :   docker compose up -d
 # Arrêter :  docker compose down        (les données sont gardées dans les volumes)
 # Tout effacer : docker compose down -v (supprime aussi les données)
@@ -108,6 +109,17 @@ services:
       interval: 10s
       retries: 10
     restart: unless-stopped               # si elle plante, Docker la relance
+
+  # L'interface (étape 6) : la page web, servie par nginx. L'ouvrir : http://localhost:8080
+  # Dans la boîte, nginx écoute sur le port 80 ; on le rend accessible sur le port 8080 du Mac.
+  # La page appelle ensuite l'API (port 8000) DEPUIS LE NAVIGATEUR.
+  interface:
+    build: ./interface
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
+    restart: unless-stopped
 
 volumes:
   mongo_data:

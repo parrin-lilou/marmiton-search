@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<!-- Étape 6a : le SQUELETTE de la page (HTML).
+     Les zones vides (id="...") sont remplies par app.js avec les réponses de l'API. -->
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Marmiton Search</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="entete">
+    <div class="entete-contenu">
+      <!-- Un simple lien vers la page elle-même : cliquer recharge la page de départ -->
+      <h1 class="logo"><a href="/">Marmiton Search</a></h1>
+      <!-- Un formulaire : la touche Entrée ou le bouton déclenchent la recherche -->
+      <form id="formulaire" class="recherche">
+        <input id="q" type="search" autocomplete="off"
+               placeholder="Une recette, un ingrédient… (ex. courgette, tarte, citron)">
+        <button type="submit">Rechercher</button>
+      </form>
+    </div>
+  </header>
+
+  <main class="contenu">
+    <p id="resume" class="resume"></p>        <!-- « 57 recettes pour “courgette” » -->
+    <p id="message" class="message" hidden></p> <!-- aucun résultat, API éteinte… -->
+    <div id="cartes" class="cartes"></div>     <!-- les cartes des recettes -->
+    <nav id="pages" class="pages"></nav>       <!-- 1 2 3 Suivant -->
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

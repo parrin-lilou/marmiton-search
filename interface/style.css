@@ -1,0 +1,58 @@
+/* Étape 6a : l'APPARENCE de la page (CSS). Couleurs reprises de la maquette, à revoir plus tard. */
+:root {
+  --vert: #1F6F50;        /* couleur principale */
+  --texte: #1B2420;
+  --texte-doux: #56635C;
+  --bordure: #E1E6E2;
+  --fond: #F6F7F5;
+  --etoile: #F2A541;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: Inter, system-ui, -apple-system, sans-serif;
+  color: var(--texte);
+  background: var(--fond);
+}
+
+/* ---- En-tête vert avec la barre de recherche ---- */
+.entete { background: var(--vert); padding: 20px 24px; }
+.entete-contenu { max-width: 1100px; margin: 0 auto; display: flex; gap: 24px; align-items: center; flex-wrap: wrap; }
+.logo { margin: 0; font-size: 22px; }
+.logo a { color: white; text-decoration: none; }
+.recherche { flex: 1; display: flex; gap: 8px; min-width: 280px; }
+.recherche input {
+  flex: 1; min-width: 0; height: 48px; border: 0; border-radius: 10px;
+  padding: 0 16px; font-size: 16px; font-family: inherit;
+}
+.recherche button {
+  height: 48px; padding: 0 20px; border: 0; border-radius: 10px; cursor: pointer;
+  background: var(--etoile); color: var(--texte); font-size: 16px; font-weight: 600;
+}
+
+/* ---- Zone des résultats ---- */
+.contenu { max-width: 1100px; margin: 0 auto; padding: 24px; }
+.resume { margin: 0 0 16px; color: var(--texte-doux); }
+.message { padding: 40px; text-align: center; background: white; border-radius: 12px; color: var(--texte-doux); }
+
+/* La grille : 3 cartes par ligne, moins sur un petit écran */
+.cartes { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+
+.carte { background: white; border: 1px solid var(--bordure); border-radius: 12px; overflow: hidden; }
+.carte img, .carte .sans-photo { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: var(--bordure); }
+.carte-texte { padding: 12px 14px 14px; }
+.carte h2 { margin: 0 0 8px; font-size: 17px; line-height: 1.3; }
+.ligne { margin: 4px 0 0; font-size: 14px; color: var(--texte-doux); }
+.ligne .etoile { color: var(--etoile); }
+
+/* ---- Les boutons de page ---- */
+.pages { display: flex; justify-content: center; gap: 6px; margin: 28px 0 8px; flex-wrap: wrap; }
+.pages button {
+  min-width: 40px; height: 40px; padding: 0 12px; border: 1px solid var(--bordure);
+  border-radius: 8px; background: white; cursor: pointer; font-size: 15px;
+}
+.pages button.active { background: var(--vert); border-color: var(--vert); color: white; }
+.pages .points { align-self: center; padding: 0 4px; color: var(--texte-doux); }
+.pages button:disabled { opacity: 0.4; cursor: default; }
