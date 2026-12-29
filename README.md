@@ -39,6 +39,7 @@ Le premier crawl prend les 108 mots-clés (environ 1 600 recettes, 30 à 40 minu
 Pour un essai rapide : `MOTS_CLES=courgette,tarte docker compose up scraper`.
 
 Dès que des recettes arrivent, on peut chercher dedans depuis le navigateur :
+- avec l'interface : **http://localhost:8080**
 - avec l'API : http://localhost:8000/recherche?q=courgette (page d'essai : http://localhost:8000/docs)
 - directement dans Elasticsearch : http://localhost:9200/recettes/_search?q=titre:courgettes&pretty
 
@@ -51,5 +52,5 @@ Dès que des recettes arrivent, on peut chercher dedans depuis le navigateur :
 | 3 | Nettoyage et stockage Mongo | [docs/03a-nettoyage.md](docs/03a-nettoyage.md), [docs/03b-mongo.md](docs/03b-mongo.md), [docs/03c-docker-scraper.md](docs/03c-docker-scraper.md), format : [docs/contrats.md](docs/contrats.md) |
 | 4 | Indexation Elasticsearch | [docs/04-elasticsearch.md](docs/04-elasticsearch.md) |
 | 5 | API et cache Redis | [docs/05-api.md](docs/05-api.md) |
-| 6 | Interface web | à venir |
+| 6 | Interface web | [docs/06a-interface.md](docs/06a-interface.md) |
 | 7 | Fonctionnalités avancées Elasticsearch | à venir |
