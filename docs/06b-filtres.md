@@ -45,6 +45,7 @@ La page ne calcule **aucun nombre** elle-même : elle affiche ceux de l'API.
 « Mieux notées », et « Pertinence » est grisé dans le menu (`triEffectif`).
 
 **Un nouveau mot tapé garde les filtres et le tri.** « Tout effacer » enlève les filtres mais garde le mot.
+La petite **croix** de la barre de recherche vide le texte et réaffiche toutes les recettes.
 
 ## Les questions possibles à l'oral
 - **« Pourquoi “facile” dans la barre ne donne pas toutes les recettes faciles ? »** La barre cherche

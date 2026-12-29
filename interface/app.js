@@ -277,6 +277,15 @@ document.getElementById("formulaire").addEventListener("submit", (evenement) => 
   relancer();
 });
 
+// La petite croix dans la barre (ou tout effacer au clavier) : on revient à « toutes les recettes ».
+// L'événement "input" se déclenche à chaque changement du texte ; on ne relance que s'il devient vide.
+document.getElementById("q").addEventListener("input", (evenement) => {
+  if (evenement.target.value.trim() === "" && recherche.q !== "") {
+    recherche.q = "";
+    relancer();
+  }
+});
+
 // Le menu de tri
 document.getElementById("tri").addEventListener("change", (evenement) => {
   recherche.tri = evenement.target.value;
