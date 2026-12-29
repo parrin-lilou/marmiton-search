@@ -23,6 +23,7 @@ async function chercher() {
     afficher(donnees);
   } catch (erreur) {
     console.error(erreur);
+    document.getElementById("resume").textContent = "";
     afficherMessage("Le serveur ne répond pas. Vérifie que l'API est lancée, puis réessaie dans un instant.");
   }
 }
@@ -34,6 +35,7 @@ function afficher(donnees) {
     `${donnees.total} recette${donnees.total > 1 ? "s" : ""}${texte}`;
 
   if (donnees.total === 0) {
+    document.getElementById("resume").textContent = "";     // le message ci-dessous suffit
     afficherMessage(`Aucune recette trouvée pour « ${recherche.q} ». Essaie un autre mot.`);
     return;
   }
