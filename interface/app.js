@@ -49,7 +49,7 @@ async function chercher() {
   try {
     const reponse = await fetch(`${API}/recherche?${parametres}`);
     if (!reponse.ok) throw new Error(`L'API a répondu ${reponse.status}`);
-    const donnees = await reponse.json();       // { total, page, taille, resultats, filtres, depuis_cache }
+    const donnees = await reponse.json();       // { total, page, taille, resultats, filtres, depuis_cache, approximatif }
     afficher(donnees);
   } catch (erreur) {
     console.error(erreur);
@@ -67,8 +67,11 @@ function afficher(donnees) {
   tri.value = triEffectif();
 
   const texte = recherche.q ? ` pour « ${recherche.q} »` : "";
-  document.getElementById("resume").textContent =
-    `${donnees.total} recette${donnees.total > 1 ? "s" : ""}${texte}`;
+  const nombre = `${donnees.total} recette${donnees.total > 1 ? "s" : ""}`;
+  document.getElementById("resume").textContent = donnees.approximatif
+    // Étape 7 : un mot n'existait dans aucune recette, l'API a cherché les mots proches
+    ? `Aucune recette avec « ${recherche.q} ». Voici les plus proches : ${nombre}`
+    : `${nombre}${texte}`;
 
   if (donnees.total === 0) {
     document.getElementById("resume").textContent = "";     // le message ci-dessous suffit
@@ -311,12 +314,18 @@ document.getElementById("effacer").addEventListener("click", () => {
   chercher();
 });
 
-// ------------------------------------------------------------------ 7. la fiche d'une recette (étape 6c)
+// ------------------------------------------------------------------ 7. la fiche d'une recette (étapes 6c et 6d)
 // L'adresse dit ce qu'il faut montrer :  localhost:8080/#recette/22983  -> la fiche ;  sinon -> la liste.
 // Comme ça, le bouton « Précédent » du navigateur marche, et on peut copier le lien d'une recette.
 const FAUSSE_DATE = "2006-10-23";   // date de la migration du site Marmiton, pas la vraie date de publication
-let ouverteDepuisLaListe = false;   // pour savoir si « Retour » peut simplement revenir en arrière
 let positionDansLaListe = 0;        // pour retrouver l'endroit où on était dans la liste
+let ficheAffichee = null;           // l'id de la fiche à l'écran (pour ne pas mélanger les réponses)
+// « Profondeur » d'une fiche = combien de fiches on a ouvertes depuis la liste (1 = ouverte depuis la liste,
+// 2 = une recette similaire de celle-ci…). Elle est rangée dans l'historique du navigateur (history.state),
+// pour que « Retour aux résultats » sache de combien de pas reculer. 0 = fiche ouverte par un lien copié.
+function profondeur() {
+  return (history.state && history.state.profondeur) || 0;
+}
 
 function suivreAdresse() {
   const morceaux = window.location.hash.match(/^#recette\/(.+)$/);
@@ -334,6 +343,7 @@ function montrerListe() {
 }
 
 async function ouvrirFiche(id) {
+  ficheAffichee = id;
   if (!document.getElementById("liste").hidden) positionDansLaListe = window.scrollY;
   const fiche = document.getElementById("fiche");
   document.getElementById("liste").hidden = true;
@@ -350,6 +360,7 @@ async function ouvrirFiche(id) {
     }
     if (!reponse.ok) throw new Error(`L'API a répondu ${reponse.status}`);
     fiche.replaceChildren(boutonRetour(), fabriquerFiche(await reponse.json()));
+    chargerSimilaires(id);                  // APRÈS la fiche : elle n'attend pas les similaires
   } catch (erreur) {
     console.error(erreur);
     fiche.replaceChildren(boutonRetour(), element("p", "Le serveur ne répond pas. Réessaie dans un instant.", "message"));
@@ -360,8 +371,8 @@ function boutonRetour() {
   const bouton = element("button", "← Retour aux résultats", "retour");
   bouton.type = "button";
   bouton.addEventListener("click", () => {
-    if (ouverteDepuisLaListe) {
-      history.back();                       // comme le bouton « Précédent » du navigateur
+    if (profondeur() > 0) {
+      history.go(-profondeur());            // recule d'autant de fiches qu'on en a ouvert : retour à la liste
     } else {
       window.location.hash = "";            // fiche ouverte par un lien copié : on va à la liste
     }
@@ -432,9 +443,42 @@ function fabriquerFiche(r) {
   return corps;
 }
 
-// Chaque fois que l'adresse change (clic sur une carte, « Précédent »…)
-window.addEventListener("hashchange", () => {
-  ouverteDepuisLaListe = window.location.hash.startsWith("#recette/");
+// ------------------------------------------------------------------ 8. les recettes similaires (étape 6d)
+// La 3e adresse de l'API (étape 7 de Camille) : les recettes qui ressemblent, au format des cartes.
+async function chargerSimilaires(id) {
+  try {
+    const reponse = await fetch(`${API}/recettes/${encodeURIComponent(id)}/similaires?taille=4`);
+    if (!reponse.ok) return;                // pas de similaires : la fiche reste telle quelle
+    const { resultats } = await reponse.json();
+    // Vide, ou l'utilisateur a déjà ouvert une autre fiche entre-temps : on n'affiche rien
+    if (!resultats.length || ficheAffichee !== id) return;
+
+    const bloc = element("section", "", "similaires");
+    const cartes = element("div", "", "cartes");
+    for (const recette of resultats) {
+      const carte = fabriquerCarte(recette);
+      carte.addEventListener("click", (evenement) => {
+        evenement.preventDefault();         // on change l'adresse nous-mêmes, pour noter la profondeur
+        const suivante = profondeur() > 0 ? profondeur() + 1 : 0;
+        history.pushState({ profondeur: suivante }, "", carte.getAttribute("href"));
+        suivreAdresse();                    // pushState ne déclenche pas « hashchange » : on ouvre à la main
+      });
+      cartes.append(carte);
+    }
+    bloc.append(element("h2", "Recettes similaires"), cartes);
+    document.getElementById("fiche").append(bloc);
+  } catch (erreur) {
+    console.error(erreur);                  // les similaires sont un bonus : une erreur ne gêne pas la fiche
+  }
+}
+
+// Chaque fois que l'adresse change (clic sur une carte de la liste, « Précédent »…)
+window.addEventListener("hashchange", (evenement) => {
+  // Une fiche qu'on vient d'ouvrir depuis la LISTE n'a pas encore de profondeur : c'est la 1re
+  const depuisLaListe = !new URL(evenement.oldURL).hash.startsWith("#recette/");
+  if (window.location.hash.startsWith("#recette/") && !history.state && depuisLaListe) {
+    history.replaceState({ profondeur: 1 }, "");
+  }
   suivreAdresse();
 });
 

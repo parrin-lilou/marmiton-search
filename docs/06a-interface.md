@@ -69,7 +69,7 @@ Puis ouvre **http://localhost:8080** et vérifie :
 1. à l'ouverture : « 1336 recettes », 12 cartes, les mieux notées d'abord, des boutons de page ;
 2. tape « courgette » + Entrée : environ 57 recettes, 5 pages ;
 3. clique sur « 2 », puis « Suivant » ;
-4. tape « corgette » : le message « Aucune recette trouvée » ;
+4. tape « hippopotame » : le message « Aucune recette trouvée » (depuis l’étape 7, « corgette » trouve les courgettes) ;
 5. `docker compose stop api`, puis cherche : le message « Le serveur ne répond pas » ;
    ensuite `docker compose start api`.
 
