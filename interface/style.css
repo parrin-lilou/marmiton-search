@@ -1,4 +1,4 @@
-/* Étape 6a : l'APPARENCE de la page (CSS). Couleurs reprises de la maquette, à revoir plus tard. */
+/* Étape 6 : l'APPARENCE de la page (CSS). Couleurs reprises de la maquette, à revoir plus tard. */
 :root {
   --vert: #1F6F50;        /* couleur principale */
   --texte: #1B2420;
@@ -33,12 +33,38 @@ body {
 }
 
 /* ---- Zone des résultats ---- */
-.contenu { max-width: 1100px; margin: 0 auto; padding: 24px; }
-.resume { margin: 0 0 16px; color: var(--texte-doux); }
+.contenu { max-width: 1240px; margin: 0 auto; padding: 24px; display: flex; gap: 28px; align-items: flex-start; }
+.resultats { flex: 1; min-width: 0; }
+.barre-resultats { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 0 0 16px; flex-wrap: wrap; }
+.resume { margin: 0; color: var(--texte-doux); }
+.tri { font-size: 14px; color: var(--texte-doux); }
+.tri select { margin-left: 6px; height: 36px; padding: 0 8px; border: 1px solid var(--bordure); border-radius: 8px; font-family: inherit; font-size: 14px; background: white; }
+
+/* ---- Étape 6b : la colonne des filtres, à gauche ---- */
+.filtres { width: 240px; flex-shrink: 0; background: white; border: 1px solid var(--bordure); border-radius: 12px; padding: 16px; }
+.filtres-titre { display: flex; justify-content: space-between; align-items: baseline; }
+.filtres h2 { margin: 0; font-size: 18px; }
+.filtres section { border-top: 1px solid var(--bordure); margin-top: 14px; padding-top: 12px; }
+.filtres h3 { margin: 0 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--texte-doux); }
+.filtres label { display: flex; align-items: center; gap: 8px; padding: 3px 0; font-size: 14px; cursor: pointer; }
+.filtres input { accent-color: var(--vert); margin: 0; }
+.compteur { margin-left: auto; color: var(--texte-doux); font-size: 13px; }
+.vide { margin: 0; font-size: 13px; color: var(--texte-doux); }
+.filtres select { width: 100%; height: 34px; border: 1px solid var(--bordure); border-radius: 8px; font-family: inherit; font-size: 14px; background: white; }
+.pastilles { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.pastille { display: inline-flex; align-items: center; gap: 4px; padding: 4px 6px 4px 10px; border-radius: 999px; background: var(--vert); color: white; font-size: 13px; }
+.pastille button { border: 0; background: none; color: white; cursor: pointer; font-size: 15px; line-height: 1; padding: 0 2px; }
+.lien { border: 0; background: none; color: var(--vert); cursor: pointer; font-size: 13px; text-decoration: underline; padding: 0; }
+
+/* Sur un petit écran : les filtres passent au-dessus des résultats */
+@media (max-width: 800px) {
+  .contenu { flex-direction: column; }
+  .filtres { width: 100%; }
+}
 .message { padding: 40px; text-align: center; background: white; border-radius: 12px; color: var(--texte-doux); }
 
 /* La grille : 3 cartes par ligne, moins sur un petit écran */
-.cartes { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+.cartes { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; }
 
 .carte { background: white; border: 1px solid var(--bordure); border-radius: 12px; overflow: hidden; }
 .carte img, .carte .sans-photo { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: var(--bordure); }

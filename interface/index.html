@@ -1,6 +1,7 @@
 <!DOCTYPE html>
-<!-- Étape 6a : le SQUELETTE de la page (HTML).
-     Les zones vides (id="...") sont remplies par app.js avec les réponses de l'API. -->
+<!-- Étape 6 : le SQUELETTE de la page (HTML).
+     Les zones vides (id="...") sont remplies par app.js avec les réponses de l'API.
+     6a : barre de recherche, cartes, pages. 6b : filtres à gauche et tri. -->
 <html lang="fr">
 <head>
   <meta charset="utf-8">
@@ -23,10 +24,56 @@
   </header>
 
   <main class="contenu">
-    <p id="resume" class="resume"></p>        <!-- « 57 recettes pour “courgette” » -->
-    <p id="message" class="message" hidden></p> <!-- aucun résultat, API éteinte… -->
-    <div id="cartes" class="cartes"></div>     <!-- les cartes des recettes -->
-    <nav id="pages" class="pages"></nav>       <!-- 1 2 3 Suivant -->
+    <!-- Colonne de gauche : les filtres (étape 6b) -->
+    <aside class="filtres" aria-label="Filtres">
+      <div class="filtres-titre">
+        <h2>Filtres</h2>
+        <button id="effacer" class="lien" type="button" hidden>Tout effacer</button>
+      </div>
+
+      <!-- Ces 4 zones sont remplies par app.js avec les compteurs renvoyés par l'API -->
+      <section><h3>Catégorie</h3><div id="filtre-categorie"></div></section>
+      <section><h3>Type de plat</h3><div id="filtre-type_plat"></div></section>
+      <section><h3>Difficulté</h3><div id="filtre-difficulte"></div></section>
+      <section><h3>Coût</h3><div id="filtre-cout"></div></section>
+
+      <!-- Ces 2 filtres ont des choix fixes : ils sont écrits directement ici -->
+      <section>
+        <h3>Note minimum</h3>
+        <label><input type="radio" name="note_min" value="" checked> Toutes</label>
+        <label><input type="radio" name="note_min" value="4.5"> ★ 4,5 et plus</label>
+        <label><input type="radio" name="note_min" value="4.7"> ★ 4,7 et plus</label>
+        <label><input type="radio" name="note_min" value="4.8"> ★ 4,8 et plus</label>
+      </section>
+      <section>
+        <h3>Temps maximum</h3>
+        <label><input type="radio" name="temps_max" value="" checked> Tous</label>
+        <label><input type="radio" name="temps_max" value="15"> 15 min</label>
+        <label><input type="radio" name="temps_max" value="30"> 30 min</label>
+        <label><input type="radio" name="temps_max" value="60"> 1 h</label>
+      </section>
+    </aside>
+
+    <!-- Colonne de droite : les résultats -->
+    <div class="resultats">
+      <div class="barre-resultats">
+        <p id="resume" class="resume"></p>        <!-- « 57 recettes pour “courgette” » -->
+        <label class="tri">Trier par
+          <select id="tri">
+            <option value="pertinence">Pertinence</option>
+            <option value="note_desc">Mieux notées</option>
+            <option value="note_asc">Moins bien notées</option>
+            <option value="date_desc">Plus récentes</option>
+            <option value="temps_asc">Plus rapides</option>
+            <option value="temps_desc">Plus longues</option>
+            <option value="avis_desc">Plus d'avis</option>
+          </select>
+        </label>
+      </div>
+      <p id="message" class="message" hidden></p> <!-- aucun résultat, API éteinte… -->
+      <div id="cartes" class="cartes"></div>     <!-- les cartes des recettes -->
+      <nav id="pages" class="pages"></nav>       <!-- 1 2 3 … 112 Suivant -->
+    </div>
   </main>
 
   <script src="app.js"></script>
