@@ -63,7 +63,9 @@ function afficher(donnees) {
   // Les filtres sont redessinés à CHAQUE réponse : leurs compteurs changent avec la recherche
   afficherFiltres(donnees.filtres);
   const tri = document.getElementById("tri");
-  tri.options[0].disabled = !recherche.q;       // « Pertinence » seulement quand on a tapé un mot
+  // « Pertinence » seulement quand on a tapé un mot : sans mot, toutes les recettes sont aussi pertinentes
+  tri.options[0].disabled = !recherche.q;
+  tri.options[0].textContent = recherche.q ? "Pertinence" : "Pertinence (tape d'abord un mot)";
   tri.value = triEffectif();
 
   const texte = recherche.q ? ` pour « ${recherche.q} »` : "";
