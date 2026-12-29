@@ -66,7 +66,7 @@ def rechercher(
     if page * taille > DERNIERE_RECETTE:
         raise HTTPException(422, f"On ne peut pas aller au-delà de la {DERNIERE_RECETTE}e recette.")
 
-    q = q.strip()
+    q = " ".join(q.lower().split())  # minuscules + espaces en trop supprimés
     a_cocher = {"categorie": categorie, "type_plat": type_plat, "difficulte": difficulte, "cout": cout}
     a_cocher = {champ: [v for v in valeurs if v] for champ, valeurs in a_cocher.items()}    # ignore ?cout=
     autres = {"q": q, "note_min": note_min, "temps_max": temps_max, "tri": tri, "page": page, "taille": taille}
